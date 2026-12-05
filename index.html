@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wojtek Pawlusiak – lekcje snowboardu</title>
+  <meta name="description" content="Zarezerwuj lekcję snowboardu z Wojtkiem Pawlusiakiem: pierwsze kroki, technika, carving, freestyle i park.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#rezerwacja">Przejdź do rezerwacji</a>
+
+  <header class="site-header wrap">
+    <a class="wordmark" href="#top">Wojtek Pawlusiak</a>
+    <nav aria-label="Główna">
+      <ul>
+        <li><a href="#o-mnie">O mnie</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+        <li><a class="btn btn--small" href="#rezerwacja">Zarezerwuj lekcję</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="hero__title">Najlepsze rzeczy dzieją się poza schematem.</h1>
+      <div class="hero__foot">
+        <p class="hero__lead">Odkryj swój styl jazdy. Przełam bariery. Zobacz, ile możliwości daje jedna deska. Ruszamy na stok.</p>
+        <a class="btn" href="#rezerwacja">Zarezerwuj lekcję</a>
+      </div>
+    </section>
+
+    <section id="rezerwacja" class="booking wrap" aria-labelledby="booking-title">
+      <header class="booking__head">
+        <h2 id="booking-title">Zarezerwuj lekcję</h2>
+        <p>Wybierz lekcję, dzień i godzinę. Wojtek potwierdzi termin telefonicznie albo mailem.</p>
+      </header>
+
+      <form id="booking-form" class="booking__grid" novalidate>
+        <!-- Wall calendar -->
+        <div class="calendar" aria-labelledby="cal-title">
+          <div class="calendar__picture">
+            <!-- Replace with the 3D mountain render, e.g. assets/img/mountains.png -->
+            <img src="assets/img/mountains.svg" alt="" width="600" height="360">
+          </div>
+          <h3 id="cal-title" class="visually-hidden">Który dzień?</h3>
+          <div class="calendar__bar">
+            <button type="button" class="arrow" id="cal-prev" aria-label="Poprzedni miesiąc">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+            </button>
+            <p class="calendar__month" aria-live="polite"><span id="cal-month">luty</span> <span id="cal-year" class="calendar__year">2027</span></p>
+            <button type="button" class="arrow" id="cal-next" aria-label="Następny miesiąc">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+            </button>
+          </div>
+          <ol class="calendar__weekdays" aria-hidden="true">
+            <li>Pn</li><li>Wt</li><li>Śr</li><li>Cz</li><li>Pt</li><li>So</li><li>Nd</li>
+          </ol>
+          <div class="calendar__days" id="cal-days"></div>
+          <p class="calendar__legend"><span class="dot" aria-hidden="true"></span> Są wolne godziny na wybraną lekcję</p>
+        </div>
+
+        <fieldset class="step step--lesson">
+          <legend>Jaka lekcja?</legend>
+          <div class="lessons" id="lessons"></div>
+        </fieldset>
+
+        <fieldset class="step step--duration">
+          <legend>Ile godzin?</legend>
+          <div class="chips" id="durations"></div>
+        </fieldset>
+
+        <section class="step step--hours" aria-labelledby="hours-title">
+          <h3 id="hours-title" class="step__title">O której?</h3>
+          <p class="step__hint" id="hours-date">Wybierz dzień w kalendarzu, a zobaczysz wolne godziny.</p>
+          <div class="schedule" id="schedule" hidden></div>
+        </section>
+
+        <fieldset class="step step--details">
+          <legend>Twoje dane</legend>
+          <div class="fields">
+            <label class="field">
+              <span>Imię i nazwisko</span>
+              <input name="name" autocomplete="name" required>
+            </label>
+            <label class="field">
+              <span>Telefon</span>
+              <input name="phone" type="tel" autocomplete="tel" required>
+            </label>
+            <label class="field field--wide">
+              <span>E-mail</span>
+              <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label class="field">
+              <span>Jak jeździsz?</span>
+              <select name="level">
+                <option>Jeszcze nie jeżdżę</option>
+                <option>Zjeżdżam po łatwych trasach</option>
+                <option>Czerwone i czarne trasy</option>
+                <option>Jeżdżę w parku</option>
+              </select>
+            </label>
+            <label class="field" id="people-field" hidden>
+              <span>Ile osób?</span>
+              <select name="people" id="people"></select>
+            </label>
+            <label class="field field--wide">
+              <span>Gdzie chcesz jeździć i nad czym popracować? <em>(opcjonalnie)</em></span>
+              <textarea name="notes" rows="3"></textarea>
+            </label>
+            <label class="check field--wide">
+              <input type="checkbox" name="consent" required>
+              <span>Zgadzam się na kontakt w sprawie tej rezerwacji.</span>
+            </label>
+          </div>
+
+          <div class="summary" id="summary" aria-live="polite"></div>
+
+          <button class="btn btn--block" type="submit" id="submit">Wyślij rezerwację</button>
+          <p class="form-message" id="form-message" role="status"></p>
+        </fieldset>
+      </form>
+    </section>
+
+    <section id="o-mnie" class="about wrap" aria-labelledby="about-title">
+      <h2 id="about-title">O mnie</h2>
+      <div class="about__body">
+        <!-- TODO: replace with Wojtek's own bio. -->
+        <p>Jestem zawodowym snowboardzistą. Na desce spędzam większość roku: na zawodach, w parkach i poza trasą.</p>
+        <p>Uczę tak, jak sam chciałbym się uczyć. Mniej teorii, więcej jazdy, jasne wskazówki po każdym zjeździe. Każdą lekcję układam pod Twój poziom i to, co chcesz umieć na koniec dnia.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="kontakt" class="site-footer">
+    <div class="wrap site-footer__inner">
+      <p class="site-footer__sign">Do zobaczenia na stoku.</p>
+      <ul class="site-footer__contact" id="contact"></ul>
+      <p class="site-footer__copy">© <span id="year">2026</span> Wojtek Pawlusiak</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/booking.js"></script>
+</body>
+</html>
