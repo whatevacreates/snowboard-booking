@@ -145,7 +145,7 @@ export default function App() {
     const frames: HTMLImageElement[] = [];
     for (let i = 0; i < JUMP_FRAMES; i++) {
       const im = new Image();
-      im.src = `./images/rider9/f-${String(i).padStart(2, '0')}.webp`;
+      im.src = `./images/rider10/f-${String(i).padStart(2, '0')}.webp`;
       im.decode?.().catch(() => {});
       frames.push(im);
     }
@@ -245,7 +245,11 @@ export default function App() {
         el.style.transform = `translate3d(${cmx * -14 * pp}px, ${cmy * -6 * pp + (1 - qe) * d * 40}px, 0) scale(${sc})`;
       }
       // a little snow already in the clouds, full snowfall in the valley
-      if (snow) snow.setIntensity(Math.max(smooth(ramp(p, 0.36, 0.5)) * 0.6, smooth(ramp(p, 0.58, 0.78))));
+      if (snow) {
+        // it snows over the whole scene: light from the first screen, heavier in the valley
+        snow.setIntensity(Math.max(0.6, smooth(ramp(p, 0.36, 0.5)) * 0.6, smooth(ramp(p, 0.58, 0.78))));
+        snow.setTint(1 - smooth(ramp(p, 0.3, 0.55)));
+      }
 
       // ---- Wojtek: the whole clip frame is a layer that rides with us. The camera
       // in the footage is already following him, so we keep that motion and only

@@ -37,15 +37,21 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const drifts: Drift[] = [];
 
   // a soft round sprite for the big near flakes (cheaper than shadowBlur)
-  const bokeh = document.createElement('canvas');
-  bokeh.width = bokeh.height = 64;
-  const b = bokeh.getContext('2d')!;
-  const g = b.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.55)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  b.fillStyle = g;
-  b.fillRect(0, 0, 64, 64);
+  const makeBokeh = (rgb: string) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const b = c.getContext('2d')!;
+    const g = b.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `rgba(${rgb},0.95)`);
+    g.addColorStop(0.45, `rgba(${rgb},0.55)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    b.fillStyle = g;
+    b.fillRect(0, 0, 64, 64);
+    return c;
+  };
+  const bokehWhite = makeBokeh('255,255,255');
+  const bokehBlue = makeBokeh('138,160,198'); // on the white first screen the flakes are a pale blue-grey so they show
+  let tint = 0;
 
   const resize = () => {
     w = window.innerWidth;
@@ -83,15 +89,15 @@ export function startSnow(canvas: HTMLCanvasElement) {
         if (f.x > 1.08) { f.x = -0.08; f.y = Math.random(); }
         const px = f.x * w;
         const py = f.y * h;
-        const a = (0.35 + f.z * 0.55) * intensity;
+        const a = Math.min(1, (0.35 + f.z * 0.55) * intensity * (1 + 0.9 * tint));
         if (f.z > 0.8) {
           // big near flakes: soft, slightly stretched by the wind
           const s = f.r * 2.4 * size;
           ctx.globalAlpha = a * 0.7;
-          ctx.drawImage(bokeh, px - s, py - s * 0.8, s * 2 * (1 + wd * 1.5), s * 1.6);
+          ctx.drawImage(tint > 0.5 ? bokehBlue : bokehWhite, px - s, py - s * 0.8, s * 2 * (1 + wd * 1.5), s * 1.6);
         } else {
           ctx.globalAlpha = a;
-          ctx.fillStyle = '#fff';
+          ctx.fillStyle = `rgb(${255 - 117 * tint},${255 - 95 * tint},${255 - 57 * tint})`;
           ctx.beginPath();
           // motion streak in strong wind
           ctx.ellipse(px, py, f.r * size * (1 + wd * 6 * f.z), f.r * size, Math.atan2(f.fall, wd), 0, Math.PI * 2);
@@ -129,6 +135,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
   return {
     setIntensity(v: number) { intensity = v; },
+    setTint(v: number) { tint = v; },
     setStorm(v: number) { storm = v; },
     stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); },
   };
