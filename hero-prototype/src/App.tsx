@@ -202,6 +202,8 @@ export default function App() {
 
       // ---- headline lives in the same plane: it grows with the zoom and flies off
       const c = copy.current!;
+      // the headline block sits just above the W's peaks
+      c.style.top = `${Math.max(12, top - c.offsetHeight - vh * 0.02)}px`;
       const cx = c.offsetLeft + c.offsetWidth / 2;
       const cy = c.offsetTop + c.offsetHeight / 2;
       const ts = Math.pow(s, 0.85);
@@ -400,11 +402,11 @@ export default function App() {
 
         <div className="copy" ref={copy}>
           <h1>
-            Odkryj swój
-            <br />
-            styl jazdy
+            <span>Więcej trików. </span>
+            <span>Więcej stylu. </span>
+            <span>Więcej funu</span>
           </h1>
-          <p>Zarezerwuj lekcję snowboardu z Wojtkiem Pawlusiakiem</p>
+          <p>Odkryj nowy wymiar snowboardu podczas indywidualnego treningu <br />z&nbsp;Wojtkiem&nbsp;Pawlusiakiem.</p>
         </div>
 
         <img
@@ -435,7 +437,11 @@ export default function App() {
         </div>
         <div className="mist" ref={mist} />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
-        <p className="hint" ref={hint} aria-hidden="true">Przewiń ↓</p>
+        <p className="hint" ref={hint} aria-hidden="true">
+          <svg viewBox="0 0 100 54" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="butt" strokeLinejoin="miter">
+            <path d="M3 4 50 48 97 4" />
+          </svg>
+        </p>
       </div>
       <div className="scroll-track" />
     </>
