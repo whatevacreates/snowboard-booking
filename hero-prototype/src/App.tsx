@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
-import JUMP_META from './rider5-meta.json';
+import JUMP_META from './rider6-meta.json';
 
 /*
   Hero: the W mountain on the site's snow-white ground with a headline.
@@ -145,7 +145,7 @@ export default function App() {
     const frames: HTMLImageElement[] = [];
     for (let i = 0; i < JUMP_FRAMES; i++) {
       const im = new Image();
-      im.src = `./images/rider5/f-${String(i).padStart(2, '0')}.webp`;
+      im.src = `./images/rider6/f-${String(i).padStart(2, '0')}.webp`;
       im.decode?.().catch(() => {});
       frames.push(im);
     }
@@ -155,6 +155,7 @@ export default function App() {
       const im = frames[i];
       if (!cv || i === drawn || !im.complete || !im.naturalWidth) return;
       const ctx = cv.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(im, 0, 0, cv.width, cv.height);
       drawn = i;
@@ -414,7 +415,7 @@ export default function App() {
 
         <div className="rider" ref={riderEl} aria-hidden="true">
           <div className="contact" ref={shadowEl} />
-          <canvas ref={riderCanvas} width={720} height={1280} />
+          <canvas ref={riderCanvas} width={1080} height={1920} />
 
         </div>
 
