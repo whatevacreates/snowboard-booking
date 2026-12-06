@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
-import JUMP_META from './rider6-meta.json';
+import JUMP_META from './rider8-meta.json';
 
 /*
   Hero: the W mountain on the site's snow-white ground with a headline.
@@ -22,7 +22,7 @@ const JUMP = [0.0, 0.42];
 const JUMP_FRAMES = 60;
 // per frame, in fractions of the clip frame: board contact (bx, by), head (top),
 // body centre (cx) and whether he is on the snow (g)
-type FrameMeta = { sx: number; sw: number; bx: number; by: number; top: number; cx: number; g: number };
+type FrameMeta = { ox: number; oy: number; sx: number; sw: number; bx: number; by: number; top: number; cx: number; g: number };
 const META = JUMP_META as FrameMeta[];
 const TAKEOFF = META.findIndex((m, i) => i > 5 && !m.g); // first airborne frame
 const APEX = META.reduce((best, m, i) => (m.top < META[best].top ? i : best), 0);
@@ -145,7 +145,7 @@ export default function App() {
     const frames: HTMLImageElement[] = [];
     for (let i = 0; i < JUMP_FRAMES; i++) {
       const im = new Image();
-      im.src = `./images/rider6/f-${String(i).padStart(2, '0')}.webp`;
+      im.src = `./images/rider8/f-${String(i).padStart(2, '0')}.webp`;
       im.decode?.().catch(() => {});
       frames.push(im);
     }
@@ -157,7 +157,7 @@ export default function App() {
       const ctx = cv.getContext('2d')!;
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(im, 0, 0, cv.width, cv.height);
+      ctx.drawImage(im, META[i].ox, META[i].oy); // frames are cropped to the rider; ox/oy place them on the 1440x2560 stage
       drawn = i;
     };
 
@@ -415,7 +415,7 @@ export default function App() {
 
         <div className="rider" ref={riderEl} aria-hidden="true">
           <div className="contact" ref={shadowEl} style={{ display: "none" }} />
-          <canvas ref={riderCanvas} width={1080} height={1920} />
+          <canvas ref={riderCanvas} width={1440} height={2560} />
 
         </div>
 
