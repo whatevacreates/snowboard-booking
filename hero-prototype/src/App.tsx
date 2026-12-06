@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
-import JUMP_META from './rider7-meta.json';
+import JUMP_META from './rider6-meta.json';
 
 /*
   Hero: the W mountain on the site's snow-white ground with a headline.
@@ -19,13 +19,13 @@ import JUMP_META from './rider7-meta.json';
 */
 
 const JUMP = [0.0, 0.42];
-const JUMP_FRAMES = (JUMP_META as unknown[]).length;
+const JUMP_FRAMES = 60;
 // per frame, in fractions of the clip frame: board contact (bx, by), head (top),
 // body centre (cx) and whether he is on the snow (g)
 type FrameMeta = { sx: number; sw: number; bx: number; by: number; top: number; cx: number; g: number };
 const META = JUMP_META as FrameMeta[];
 const TAKEOFF = META.findIndex((m, i) => i > 5 && !m.g); // first airborne frame
-const APEX = META.reduce((best, m, i) => (!m.g && m.by < META[best].by ? i : best), TAKEOFF); // highest airborne frame
+const APEX = META.reduce((best, m, i) => (m.top < META[best].top ? i : best), 0);
 const CX_AVG = META.reduce((s, m) => s + m.cx, 0) / META.length;
 
 const IMG_W = 1199;
@@ -145,7 +145,7 @@ export default function App() {
     const frames: HTMLImageElement[] = [];
     for (let i = 0; i < JUMP_FRAMES; i++) {
       const im = new Image();
-      im.src = `./images/rider7/f-${String(i).padStart(2, '0')}.webp`;
+      im.src = `./images/rider6/f-${String(i).padStart(2, '0')}.webp`;
       im.decode?.().catch(() => {});
       frames.push(im);
     }
