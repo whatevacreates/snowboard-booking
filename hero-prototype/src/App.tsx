@@ -438,7 +438,7 @@ export default function App() {
         <div className="mist" ref={mist} />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
         <p className="hint" ref={hint} aria-hidden="true">
-          <svg viewBox="0 0 100 54" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="butt" strokeLinejoin="miter">
+          <svg viewBox="0 0 100 54" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="butt" strokeLinejoin="miter">
             <path d="M3 4 50 48 97 4" />
           </svg>
         </p>

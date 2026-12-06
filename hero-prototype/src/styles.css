@@ -59,7 +59,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   font-weight: 900;
   text-transform: uppercase;
   /* one line across the page; the size follows the width so it always fits */
-  font-size: 3.5vw;
+  font-size: 2.6vw;
   line-height: 1.06;
   letter-spacing: 0;
   white-space: nowrap;
@@ -69,7 +69,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .copy p {
   margin: 0.35em auto 0;
   font-family: var(--display);
-  font-size: clamp(15px, 1.8vw, 34px);
+  font-size: clamp(13px, 1.3vw, 24px);
   font-weight: 300;
   line-height: 1.3;
   color: var(--slate);
@@ -89,7 +89,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   animation: nudge 2.4s ease-in-out infinite;
 }
 
-.hint svg { width: clamp(44px, 6vw, 96px); height: auto; }
+.hint svg { width: clamp(16px, 2vw, 32px); height: auto; }
 
 @keyframes nudge { 50% { translate: 0 5px; } }
 
@@ -257,8 +257,8 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 @media (max-width: 700px) {
   /* on a phone the three sentences stack */
-  .copy h1 { font-size: 7.2vw; white-space: normal; }
+  .copy h1 { font-size: 6vw; white-space: normal; }
   .copy h1 span { display: block; }
-  .copy p { font-size: 4vw; }
+  .copy p { font-size: 3.5vw; }
   .copy p br { display: none; }
 }
