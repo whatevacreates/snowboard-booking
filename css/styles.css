@@ -426,14 +426,26 @@ textarea { resize: vertical; }
 .form-message[data-kind="ok"] { color: var(--ink); }
 
 /* ============ about ============ */
-.about {
-  display: grid; grid-template-columns: minmax(0, 5fr) 6fr;
-  gap: 1.5rem clamp(2rem, 4vw, 4rem);
-  padding-block: clamp(3rem, 6vw, 5rem);
-  border-top: 2px solid var(--line);
+/* White like the cover, so the snow spray under the board blends in the same way. */
+.about { background: #FFFFFF; }
+.about__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem);
 }
+.about__text h2 { margin-bottom: 1.25rem; }
 .about__body { display: grid; gap: 1rem; max-width: 60ch; font-size: var(--fs-md); line-height: 1.55; }
-@media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
+.about__rider {
+  justify-self: center;
+  width: auto;
+  height: clamp(340px, 42vw, 520px);
+}
+@media (max-width: 900px) {
+  .about__inner { grid-template-columns: 1fr; }
+  .about__rider { height: clamp(320px, 90vw, 460px); }
+}
 
 /* ============ footer ============ */
 .site-footer { background: var(--ink); color: var(--white); }
