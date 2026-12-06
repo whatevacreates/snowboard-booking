@@ -414,7 +414,7 @@ export default function App() {
         />
 
         <div className="rider" ref={riderEl} aria-hidden="true">
-          <div className="contact" ref={shadowEl} />
+          <div className="contact" ref={shadowEl} style={{ display: "none" }} />
           <canvas ref={riderCanvas} width={1080} height={1920} />
 
         </div>
