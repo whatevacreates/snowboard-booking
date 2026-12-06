@@ -3,7 +3,7 @@
 // right in front of the camera. A gusting wind pushes everything sideways, and
 // low "spindrift" streaks blow across the ground in the gusts.
 
-type Flake = { x: number; y: number; z: number; r: number; fall: number; ph: number; sway: number };
+type Flake = { x: number; y: number; z: number; r: number; fall: number; ph: number; sway: number; rot: number; spin: number; k: number };
 type Drift = { x: number; y: number; len: number; life: number; age: number; v: number };
 
 export function startSnow(canvas: HTMLCanvasElement) {
@@ -28,29 +28,42 @@ export function startSnow(canvas: HTMLCanvasElement) {
       x: Math.random(),
       y: Math.random(),
       z,
-      r: 0.6 + z * z * 9 + Math.random() * (0.5 + z * 2),
+      r: 0.7 + z * z * 3.6 + Math.random() * (0.35 + z * 0.9), // radius in px: mostly tiny, a few bigger ones close to the lens
       fall: 0.025 + z * 0.12 + Math.random() * 0.02,
       ph: Math.random() * Math.PI * 2,
       sway: 0.3 + Math.random() * 0.8,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 1.6,
+      k: Math.floor(Math.random() * 6),
     };
   });
   const drifts: Drift[] = [];
 
-  // a soft round sprite for the big near flakes (cheaper than shadowBlur)
-  const makeBokeh = (rgb: string) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const b = c.getContext('2d')!;
-    const g = b.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, `rgba(${rgb},0.95)`);
-    g.addColorStop(0.45, `rgba(${rgb},0.55)`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    b.fillStyle = g;
-    b.fillRect(0, 0, 64, 64);
-    return c;
-  };
-  const bokehWhite = makeBokeh('255,255,255');
-  const bokehBlue = makeBokeh('138,160,198'); // on the white first screen the flakes are a pale blue-grey so they show
+  // Real flakes are not discs: each sprite is a small irregular clump of soft specks,
+  // the way a snowflake cluster looks slightly out of focus. Six shapes, two colours.
+  const makeFlakes = (rgb: string) =>
+    Array.from({ length: 6 }, () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 48;
+      const b = c.getContext('2d')!;
+      const n = 3 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const d = Math.random() * 9;
+        const cx = 24 + Math.cos(ang) * d * 1.25; // a bit longer than wide
+        const cy = 24 + Math.sin(ang) * d * 0.8;
+        const r = 5 + Math.random() * 8;
+        const g = b.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, `rgba(${rgb},1)`);
+        g.addColorStop(0.5, `rgba(${rgb},0.6)`);
+        g.addColorStop(1, `rgba(${rgb},0)`);
+        b.fillStyle = g;
+        b.fillRect(0, 0, 48, 48);
+      }
+      return c;
+    });
+  const flakesWhite = makeFlakes('255,255,255');
+  const flakesBlue = makeFlakes('174,190,216'); // light greyish blue, so the snow reads on the white first screen
   let tint = 0;
 
   const resize = () => {
@@ -84,26 +97,29 @@ export function startSnow(canvas: HTMLCanvasElement) {
         const f = flakes[i];
         f.ph += dt * f.sway * (1 + f.z);
         f.y += f.fall * dt * (1 + storm * 0.8);
-        f.x += (wd * (0.4 + f.z) + Math.sin(f.ph) * 0.012) * dt;
+        f.x += (wd * (0.4 + f.z) + (Math.sin(f.ph) + Math.sin(f.ph * 2.3 + 1) * 0.5) * 0.014 * (0.5 + f.z)) * dt; // flutter
         if (f.y > 1.05) { f.y = -0.05; f.x = Math.random() * 1.2 - 0.2; }
         if (f.x > 1.08) { f.x = -0.08; f.y = Math.random(); }
         const px = f.x * w;
         const py = f.y * h;
-        const a = Math.min(1, (0.35 + f.z * 0.55) * intensity * (1 + 0.9 * tint));
-        if (f.z > 0.8) {
-          // big near flakes: soft, slightly stretched by the wind
-          const s = f.r * 2.4 * size;
-          ctx.globalAlpha = a * 0.7;
-          ctx.drawImage(tint > 0.5 ? bokehBlue : bokehWhite, px - s, py - s * 0.8, s * 2 * (1 + wd * 1.5), s * 1.6);
-        } else {
-          ctx.globalAlpha = a;
-          ctx.fillStyle = `rgb(${255 - 117 * tint},${255 - 95 * tint},${255 - 57 * tint})`;
-          ctx.beginPath();
-          // motion streak in strong wind
-          ctx.ellipse(px, py, f.r * size * (1 + wd * 6 * f.z), f.r * size, Math.atan2(f.fall, wd), 0, Math.PI * 2);
-          ctx.fill();
-        }
+        f.rot += f.spin * dt;
+        // far flakes are crisp and faint, near ones are bigger, softer and more see-through
+        const a = (f.z > 0.8 ? 0.7 : 0.75 + f.z * 0.25) * Math.min(1, intensity * 1.4);
+        const vx = wd * (0.4 + f.z);
+        const dir = Math.atan2(f.fall, vx);
+        const stretch = 1 + Math.min(1.4, (Math.hypot(vx, f.fall) * 2.2 + wd * 2.5) * (0.4 + f.z)); // motion blur along the fall
+        const sc = (f.r * size * 4.4) / 48;
+        const cos = Math.cos(dir);
+        const sin = Math.sin(dir);
+        // rotate the clump a little around its travel direction, then stretch it along that direction
+        const wob = Math.sin(f.rot) * 0.5;
+        const c2 = Math.cos(dir + wob);
+        const s2 = Math.sin(dir + wob);
+        ctx.setTransform(dpr * sc * stretch * c2, dpr * sc * stretch * s2, -dpr * sc * sin, dpr * sc * cos, dpr * px, dpr * py);
+        if (tint > 0.02) { ctx.globalAlpha = a * tint; ctx.drawImage(flakesBlue[f.k], -24, -24); }
+        if (tint < 0.98) { ctx.globalAlpha = a * (1 - tint); ctx.drawImage(flakesWhite[f.k], -24, -24); }
       }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // spindrift: snow ripped off the ground in gusts, low in the frame
       if (Math.random() < wd * (2.2 + storm * 4) * intensity && drifts.length < 40 + storm * 60) {
