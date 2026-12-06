@@ -31,6 +31,7 @@ One-time setup on GitHub: Settings > Pages > Source: "GitHub Actions".
 | Path | What it is |
 | --- | --- |
 | `src/App.tsx` | Layers and the scroll timeline (timings at the top of the file) |
+| `src/copy.ts` | Every word on the page, Polish and English (`?lang=en`); text timings are `BEATS` in `App.tsx` |
 | `src/rider5-meta.json` | Per frame of the jump: board position and width, head, on snow or in the air |
 | `src/pines.ts` | Tree placement and snow hills in the valley |
 | `src/snow.ts` | Wind-driven snowfall with gusts and blowing snow |

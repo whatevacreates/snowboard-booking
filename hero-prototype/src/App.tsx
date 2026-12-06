@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
+import type React from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
 import JUMP_META from './rider8-meta.json';
+import { BOOKING_URL, COPY, LANG } from './copy';
 
 /*
   Hero: the W mountain on the site's snow-white ground with a headline.
@@ -16,9 +18,25 @@ import JUMP_META from './rider8-meta.json';
                  over it and drops behind it; scrubbed frame by frame with the scroll
     0.34 – 0.75  clouds rush past, mist whites out the screen
     0.56 – 1.00  winter valley: layers grow towards the viewer, wind and snow
+
+  Text layer (words live in copy.ts, timings in BEATS below):
+    0.00 – 0.26  headline, one line of intro and the booking button
+    0.14 – 0.28  beat 1, beside the W (under it on a phone)
+    0.50 – 0.69  beat 2, in the whiteout
+    0.72 – 0.90  beat 3, in the valley
+    0.93 – 1.00  "pick a date" and the booking button
+  A small booking button stays in the corner between the headline and the end.
 */
 
 const JUMP = [0.0, 0.42];
+// text beats: fade in from a to b, stay, fade out from c to d (the last one stays)
+const BEATS = [
+  [0.14, 0.19, 0.24, 0.28],
+  [0.5, 0.56, 0.64, 0.69],
+  [0.72, 0.78, 0.86, 0.9],
+  [0.93, 0.98, 2, 3],
+];
+const T = COPY[LANG];
 const JUMP_FRAMES = 60;
 // per frame, in fractions of the clip frame: board contact (bx, by), head (top),
 // body centre (cx) and whether he is on the snow (g)
@@ -103,6 +121,8 @@ export default function App() {
   const riderEl = useRef<HTMLDivElement>(null);
   const riderCanvas = useRef<HTMLCanvasElement>(null);
   const shadowEl = useRef<HTMLDivElement>(null);
+  const beatEls = useRef<(HTMLElement | null)[]>([]);
+  const pill = useRef<HTMLAnchorElement>(null);
 
 
 
@@ -210,6 +230,22 @@ export default function App() {
       c.style.transform = `translate3d(${ncx - cx + cmx * -4 * par}px, ${ncy - cy + cmy * -3 * par}px, 0) scale(${ts})`;
       c.style.opacity = String(1 - smooth(ramp(p, 0.14, 0.26)));
       hint.current!.style.opacity = String(1 - smooth(ramp(p, 0, 0.06)));
+
+      // ---- text beats and the corner booking button
+      BEATS.forEach(([a, b, c2, d], i) => {
+        const el = beatEls.current[i];
+        if (!el) return;
+        const tin = smooth(ramp(p, a, b));
+        const tout = smooth(ramp(p, c2, d));
+        const o = tin * (1 - tout);
+        el.style.opacity = String(o);
+        el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+        el.style.transform = `translate3d(0, ${reduce ? 0 : (1 - tin) * 28 - tout * 28}px, 0)`;
+      });
+      const po = smooth(ramp(p, 0.2, 0.26)) * (1 - smooth(ramp(p, 0.9, 0.94)));
+      pill.current!.style.opacity = String(po);
+      pill.current!.style.visibility = po < 0.01 ? 'hidden' : 'visible';
+      c.style.visibility = p > 0.27 ? 'hidden' : 'visible';
 
       // ---- ground: snow white -> mist
       stage.current!.style.backgroundColor = mixColor(GROUND, MIST, smooth(ramp(p, 0.3, 0.6)));
@@ -332,6 +368,12 @@ export default function App() {
     };
   }, []);
 
+  const toEnd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   const treeLayer = (key: (typeof WORLD_LAYERS)[number], hill: string | null, hillFill: string, trees: Tree[]) => (
     <div className={`layer layer--${key}`} ref={(el) => { layerEls.current[key] = el; }}>
       <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -396,11 +438,14 @@ export default function App() {
 
         <div className="copy" ref={copy}>
           <h1>
-            Odkryj swój
-            <br />
-            styl jazdy
+            {T.hero.lines.map((l) => (
+              <span key={l}>{l} </span>
+            ))}
           </h1>
-          <p>Zarezerwuj lekcję snowboardu z Wojtkiem Pawlusiakiem</p>
+          <p>{T.hero.sub}</p>
+          <a className="btn" href={BOOKING_URL} onClick={toEnd}>
+            {T.hero.cta} <span aria-hidden="true">→</span>
+          </a>
         </div>
 
         <img
@@ -430,8 +475,25 @@ export default function App() {
           ))}
         </div>
         <div className="mist" ref={mist} />
+        {T.beats.map((b, i) => (
+          <section key={i} className={`beat ${i === 0 ? 'beat--side' : 'beat--centre'}`} ref={(el) => { beatEls.current[i] = el; }}>
+            <h2>{b.title}</h2>
+            <p>{b.text}</p>
+          </section>
+        ))}
+        <section className="beat beat--centre beat--final" ref={(el) => { beatEls.current[T.beats.length] = el; }}>
+          <h2>{T.final.title}</h2>
+          <p>{T.final.text}</p>
+          <p className="meta">{T.final.meta}</p>
+          <a className="btn" href={BOOKING_URL}>
+            {T.final.cta} <span aria-hidden="true">→</span>
+          </a>
+        </section>
+        <a className="btn btn--pill" ref={pill} href={BOOKING_URL} onClick={toEnd}>
+          {T.pill} <span aria-hidden="true">→</span>
+        </a>
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
-        <p className="hint" ref={hint} aria-hidden="true">Przewiń ↓</p>
+        <p className="hint" ref={hint} aria-hidden="true">{T.hero.hint}</p>
       </div>
       <div className="scroll-track" />
     </>

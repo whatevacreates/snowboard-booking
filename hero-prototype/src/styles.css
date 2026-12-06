@@ -6,6 +6,9 @@
   --snow: #eeeff6;
   --ink: #24245a;
   --lime: #dceb3c;
+  /* headline font: swap the first name to try another one */
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --text: 'Space Grotesk', system-ui, sans-serif;
 }
 
 html, body { margin: 0; background: var(--snow); color: var(--ink); }
@@ -37,24 +40,125 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 .copy h1 {
   margin: 0;
-  font-family: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  font-family: var(--display);
   font-weight: 800;
   text-transform: uppercase;
-  font-size: clamp(34px, min(7.2vw, 10vh), 118px);
-  line-height: 0.92;
+  font-size: clamp(28px, min(4.2vw, 5.6vh), 84px);
+  line-height: 0.96;
   letter-spacing: -0.03em;
   color: var(--ink);
-  text-wrap: balance;
 }
 
+.copy h1 span { display: block; }
+
 .copy p {
-  margin: clamp(10px, 1.8vh, 20px) 0 0;
-  font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-size: clamp(15px, 1.5vw, 19px);
+  margin: clamp(10px, 1.6vh, 18px) auto 0;
+  max-width: 34em;
+  font-family: var(--text);
+  font-size: clamp(15px, 1.35vw, 19px);
   font-weight: 500;
   color: var(--ink);
   opacity: 0.8;
+  text-wrap: balance;
 }
+
+.copy .btn { margin-top: clamp(10px, 1.6vh, 18px); pointer-events: auto; }
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-block;
+  padding: 0.95em 1.3em 0.85em;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: translate 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover { translate: -1px -1px; box-shadow: 6px 6px 0 var(--ink); }
+.btn:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+.btn--pill {
+  position: absolute;
+  z-index: 7;
+  top: clamp(14px, 2.4vh, 26px);
+  right: clamp(14px, 2.4vw, 32px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------- text beats along the scroll ---------- */
+
+.beat {
+  position: absolute;
+  z-index: 6;
+  opacity: 0;
+  visibility: hidden;
+  color: var(--ink);
+  will-change: transform, opacity;
+}
+
+.beat h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: clamp(24px, min(4vw, 6.4vh), 68px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  /* a halo of snow keeps the words readable over rock and trees */
+  text-shadow: 0 0 22px var(--snow), 0 0 44px var(--snow);
+}
+
+.beat p {
+  margin: clamp(10px, 1.8vh, 18px) auto 0;
+  max-width: 30em;
+  font-family: var(--text);
+  font-weight: 500;
+  font-size: clamp(15px, 1.35vw, 19px);
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: 0 0 10px var(--snow), 0 0 20px var(--snow), 0 0 32px var(--snow);
+}
+
+.beat--centre {
+  left: 50%;
+  top: 46%;
+  width: min(88vw, 980px);
+  translate: -50% -50%;
+  text-align: center;
+}
+
+.beat--side {
+  left: 4vw;
+  top: 50%;
+  width: min(21vw, 340px);
+  translate: 0 -50%;
+}
+
+.beat--side h2 { font-size: clamp(18px, 1.9vw, 34px); }
+.beat--side p { font-size: clamp(14px, 1.15vw, 17px); }
+.beat--side p { margin-left: 0; }
+
+.beat--final .meta {
+  font-size: clamp(13px, 1.05vw, 15px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.beat--final .btn { margin-top: clamp(16px, 2.6vh, 28px); font-size: clamp(14px, 1.25vw, 18px); }
 
 .hint {
   position: absolute;
@@ -64,8 +168,9 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   bottom: 18px;
   margin: 0;
   text-align: center;
-  font: 500 13px/1 'Space Grotesk', system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font: 500 13px/1 var(--text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ink);
   opacity: 0.6;
   animation: nudge 2.4s ease-in-out infinite;
@@ -236,5 +341,17 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 }
 
 @media (max-width: 700px) {
-  .copy h1 { font-size: 11.5vw; }
+  .copy h1 { font-size: 8vw; }
+  .beat--side {
+    left: 6vw;
+    right: 6vw;
+    top: auto;
+    bottom: 4vh;
+    width: auto;
+    translate: none;
+    text-align: center;
+  }
+  .beat--side h2 { font-size: 6.2vw; }
+  .beat--side p { margin-left: auto; font-size: 14px; }
+  .beat--centre h2 { font-size: 8vw; }
 }
