@@ -1,4 +1,17 @@
-/* HK Grotesk Wide: Black for headlines, Light for the line under them. */
+/* HK Grotesk Wide: the headline steps up Medium > Bold > Black line by line;
+   the line under it is Medium with the name in Bold. */
+@font-face {
+  font-family: 'HK Grotesk Wide';
+  src: url('/fonts/HKGroteskWide-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HK Grotesk Wide';
+  src: url('/fonts/HKGroteskWide-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
 @font-face {
   font-family: 'HK Grotesk Wide';
   src: url('/fonts/HKGroteskWide-Black.otf') format('opentype');
@@ -20,8 +33,9 @@
   --snow: #ffffff;
   --ink: #24245a;
   --lime: #dceb3c;
-  --coral: #e07b6e;
-  --slate: #3f4f74;
+  --coral: #df8170;
+  --slate: #617894;
+  --navy: #1e2451;
   --blue: #2f6db3;
   --display: 'HK Grotesk Wide', 'Unbounded', 'Arial Black', system-ui, sans-serif;
 }
@@ -56,24 +70,41 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .copy h1 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 900;
   text-transform: uppercase;
-  /* one line across the page; the size follows the width so it always fits */
-  font-size: 2.6vw;
-  line-height: 1.06;
+  /* sizes follow the W (--h is its height on screen), as in the sketch */
+  font-size: calc(var(--h, 60vh) * 0.0788);
+  line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
   color: var(--coral);
 }
 
+/* three lines, each one heavier than the last */
+.copy h1 span { display: block; }
+.copy h1 span:nth-child(1) { font-weight: 500; }
+.copy h1 span:nth-child(2) { font-weight: 700; }
+.copy h1 span:nth-child(3) { font-weight: 900; }
+
 .copy p {
-  margin: 0.35em auto 0;
+  margin: calc(var(--h, 60vh) * 0.018) auto 0;
   font-family: var(--display);
-  font-size: clamp(13px, 1.3vw, 24px);
-  font-weight: 300;
-  line-height: 1.3;
+  font-size: calc(var(--h, 60vh) * 0.0276);
+  font-weight: 500;
+  line-height: 1.19;
   color: var(--slate);
-  text-wrap: balance;
+}
+
+.copy p strong { font-weight: 700; }
+
+/* Wojtek's signature, at the foot of the W on the right */
+.sign {
+  position: absolute;
+  z-index: 4;
+  height: auto;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
 }
 
 .hint {
@@ -89,7 +120,12 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   animation: nudge 2.4s ease-in-out infinite;
 }
 
-.hint svg { width: clamp(16px, 2vw, 32px); height: auto; }
+.hint .tip {
+  /* a small tip of the mountain pointing down */
+  display: inline-block;
+  height: clamp(36px, 7vh, 72px);
+  width: auto;
+}
 
 @keyframes nudge { 50% { translate: 0 5px; } }
 
@@ -253,12 +289,4 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .scroll-track { height: 300vh; }
   .banks img, .hint, .gusts img { animation: none; }
-}
-
-@media (max-width: 700px) {
-  /* on a phone the three sentences stack */
-  .copy h1 { font-size: 6vw; white-space: normal; }
-  .copy h1 span { display: block; }
-  .copy p { font-size: 3.5vw; }
-  .copy p br { display: none; }
 }

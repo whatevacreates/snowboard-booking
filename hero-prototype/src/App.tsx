@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
-import JUMP_META from './rider8-meta.json';
+import JUMP_META from './rider11-meta.json';
 
 /*
   Hero: the W mountain on the site's snow-white ground with a headline.
@@ -19,13 +19,14 @@ import JUMP_META from './rider8-meta.json';
 */
 
 const JUMP = [0.0, 0.42];
-const JUMP_FRAMES = 60;
+const JUMP_FRAMES = 61; // frame 0 is the portrait cutout, 1-60 the riding clip
 // per frame, in fractions of the clip frame: board contact (bx, by), head (top),
 // body centre (cx) and whether he is on the snow (g)
 type FrameMeta = { ox: number; oy: number; sx: number; sw: number; bx: number; by: number; top: number; cx: number; g: number };
 const META = JUMP_META as FrameMeta[];
 const TAKEOFF = META.findIndex((m, i) => i > 5 && !m.g); // first airborne frame
 const APEX = META.reduce((best, m, i) => (m.top < META[best].top ? i : best), 0);
+const SECOND_SCALE = 0.84; // size of the first riding frame next to the portrait (1 = same size)
 const CX_AVG = META.reduce((s, m) => s + m.cx, 0) / META.length;
 
 const IMG_W = 1199;
@@ -94,6 +95,7 @@ export default function App() {
   const wImg = useRef<HTMLImageElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
+  const sign = useRef<HTMLImageElement>(null);
   const cloudEls = useRef<(HTMLImageElement | null)[]>([]);
   const mist = useRef<HTMLDivElement>(null);
   const gusts = useRef<HTMLDivElement>(null);
@@ -145,7 +147,7 @@ export default function App() {
     const frames: HTMLImageElement[] = [];
     for (let i = 0; i < JUMP_FRAMES; i++) {
       const im = new Image();
-      im.src = `./images/rider10/f-${String(i).padStart(2, '0')}.webp`;
+      im.src = `./images/rider11/f-${String(i).padStart(2, '0')}.webp`;
       im.decode?.().catch(() => {});
       frames.push(im);
     }
@@ -176,11 +178,13 @@ export default function App() {
       const vh = window.innerHeight;
       const narrow = vw < 700;
 
-      // ---- the W: smaller, centred a little below the middle (headline above)
-      const H = Math.min(vh * (narrow ? 0.5 : 0.6), (vw * (narrow ? 0.86 : 0.56) * IMG_H) / IMG_W);
+      // ---- the W: a little above the middle, headline above it, Wojtek and his
+      // signature at its foot (layout from the sketch)
+      const H = Math.min(vh * (narrow ? 0.45 : 0.5), (vw * (narrow ? 0.774 : 0.504) * IMG_H) / IMG_W);
       const W = (H * IMG_W) / IMG_H;
       const left = (vw - W) / 2;
-      const top = vh * (narrow ? 0.6 : 0.62) - H / 2;
+      const W_DROP = 20; // px the W sits lower than the sketch position; the headline stays put
+      const top = vh * (narrow ? 0.52 : 0.476) - H / 2 + W_DROP;
       const z = ramp(p, 0, 0.62);
       const s = Math.exp(Math.log(MAX_ZOOM) * (easeIn(z) * 0.65 + smooth(z) * 0.35));
       const centre = smooth(ramp(p, 0.02, 0.4));
@@ -202,8 +206,10 @@ export default function App() {
 
       // ---- headline lives in the same plane: it grows with the zoom and flies off
       const c = copy.current!;
-      // the headline block sits just above the W's peaks
-      c.style.top = `${Math.max(12, top - c.offsetHeight - vh * 0.02)}px`;
+      // type sizes follow the W; the last line of the block ends just inside the top of
+      // the W image, between its two outer peaks (as in the sketch)
+      c.style.setProperty('--h', `${H / 0.9}px`); // the type keeps its size from before the W was made 10% smaller
+      c.style.top = `${Math.max(8, top - W_DROP + H * 0.119 - c.offsetHeight)}px`;
       const cx = c.offsetLeft + c.offsetWidth / 2;
       const cy = c.offsetTop + c.offsetHeight / 2;
       const ts = Math.pow(s, 0.85);
@@ -211,6 +217,18 @@ export default function App() {
       const ncy = fcy + (cy - f0y) * ts;
       c.style.transform = `translate3d(${ncx - cx + cmx * -4 * par}px, ${ncy - cy + cmy * -3 * par}px, 0) scale(${ts})`;
       c.style.opacity = String(1 - smooth(ramp(p, 0.14, 0.26)));
+      // ---- signature: on the W's plane, at its foot on the right
+      const sg = sign.current!;
+      const sgW = W * 0.36;
+      const sgL = Math.min(left + W * 0.9, vw - sgW - 12); // on a phone it stays inside the screen
+      const sgT = top + H * 0.9;
+      const sgx = sgL + sgW / 2;
+      const sgy = sgT + (sgW * 219) / 606 / 2;
+      sg.style.width = `${sgW}px`;
+      sg.style.left = `${sgL}px`;
+      sg.style.top = `${sgT}px`;
+      sg.style.transform = `translate3d(${fcx + (sgx - f0x) * s - sgx + cmx * -8 * par}px, ${fcy + (sgy - f0y) * s - sgy + cmy * -6 * par}px, 0) scale(${s})`;
+      sg.style.opacity = c.style.opacity;
       hint.current!.style.opacity = String(1 - smooth(ramp(p, 0, 0.06)));
 
       // ---- ground: snow white -> mist
@@ -266,19 +284,21 @@ export default function App() {
         drawFrame(fi);
         const m = META[fi];
         // he gets smaller as we zoom in: riding away from us into the W
-        const shrink = mix(1, 0.64, smooth(clamp(fi / (APEX + 2))));
+        // frame 0 is the portrait at full size; the riding frames start smaller (SECOND_SCALE)
+        const shrink = fi === 0 ? 1 : mix(SECOND_SCALE, 0.64, smooth(clamp((fi - 1) / (APEX + 1))));
         const Lh = vh * (narrow ? 1.55 : 2.05) * shrink;
         const Lw = Lh * (9 / 16);
-        // where his body should sit on screen: right side while he rides in,
+        // where his body should sit on screen: in front of the middle of the W while he rides in,
         // the middle of the W at the top of the jump, then a little left as he drops
         const ja = clamp(fi / APEX);
-        const sx = mix(narrow ? 0.62 : 0.68, 0.5, smooth(ja)) - (fi > APEX ? (fi - APEX) * 0.006 : 0);
+        const sx = mix(narrow ? 0.53 : 0.525, 0.5, smooth(ja)) - (fi > APEX ? (fi - APEX) * 0.006 : 0);
         const cxBlend = mix(CX_AVG, m.cx, 0.35); // keep a bit of the footage's own sway
-        const left = sx * vw - cxBlend * Lw;
+        // at rest he stands 100px to the right; the offset eases out as he heads for the jump
+        const left = sx * vw - cxBlend * Lw + Math.min(100, vw * 0.1) * (1 - smooth(ja));
         // vertical: his board rides along a ground line in the foreground (the footage
         // camera tilts, so we pin the board); in the air the clip's own rise plus a
         // bigger arc carries him clear over the W
-        const groundY = vh * (narrow ? 0.93 : 0.91);
+        const groundY = vh * (narrow ? 0.9 : 0.885);
         const tk = META[Math.max(0, TAKEOFF - 1)];
         let boardY: number;
         let extra = 0;
@@ -404,9 +424,13 @@ export default function App() {
           <h1>
             <span>Więcej trików. </span>
             <span>Więcej stylu. </span>
-            <span>Więcej funu</span>
+            <span>Więcej funu.</span>
           </h1>
-          <p>Odkryj nowy wymiar snowboardu podczas indywidualnego treningu <br />z&nbsp;Wojtkiem&nbsp;Pawlusiakiem.</p>
+          <p>
+            Odkryj nowy wymiar snowboardu<br />
+            podczas indywidualnego treningu<br />
+            z&nbsp;<strong>Wojtkiem Pawlusiakiem</strong>.
+          </p>
         </div>
 
         <img
@@ -418,6 +442,8 @@ export default function App() {
           height={IMG_H}
           fetchPriority="high"
         />
+
+        <img ref={sign} className="sign" src="./images/signature.webp" alt="W. Pawlusiak" width={1212} height={438} />
 
         <div className="rider" ref={riderEl} aria-hidden="true">
           <div className="contact" ref={shadowEl} style={{ display: "none" }} />
@@ -438,9 +464,7 @@ export default function App() {
         <div className="mist" ref={mist} />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
         <p className="hint" ref={hint} aria-hidden="true">
-          <svg viewBox="0 0 100 54" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="butt" strokeLinejoin="miter">
-            <path d="M3 4 50 48 97 4" />
-          </svg>
+<img className="tip" src="./images/tip.webp" alt="" width={480} height={454} />
         </p>
       </div>
       <div className="scroll-track" />
