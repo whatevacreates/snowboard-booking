@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" role="img" aria-label="Trzy ośnieżone szczyty na bloku śniegu">
+  <!-- Placeholder illustration. Swap for the 3D mountain render (see README). -->
+  <ellipse cx="300" cy="338" rx="272" ry="11" fill="#C3CCE4" opacity=".7"/>
+  <!-- slab -->
+  <path d="M40 300 H560 V326 Q560 330 556 330 H44 Q40 330 40 326 Z" fill="#C4D1EC"/>
+  <path d="M40 300 H560 V306 H40 Z" fill="#DCE5F5"/>
+  <!-- snow body -->
+  <path d="M40 300 L120 210 L178 92 L214 140 L252 196 L300 128 L340 180 L370 210 L430 78 L486 170 L560 300 Z" fill="#F8FAFE"/>
+  <!-- shaded faces -->
+  <path d="M178 92 L214 140 L252 196 L268 232 L246 300 L190 300 L196 236 L182 160 Z" fill="#C9D4EB"/>
+  <path d="M300 128 L340 180 L370 210 L384 246 L364 300 L308 300 L306 222 Z" fill="#C9D4EB"/>
+  <path d="M430 78 L486 170 L560 300 L448 300 L446 220 L432 150 Z" fill="#C9D4EB"/>
+  <!-- gullies -->
+  <path d="M196 130 L222 190 L216 250 L210 300 L202 300 L206 246 L208 192 Z" fill="#A4B4D8"/>
+  <path d="M316 168 L340 214 L334 300 L326 300 L328 222 Z" fill="#A4B4D8"/>
+  <path d="M446 116 L484 196 L478 256 L484 300 L474 300 L470 252 L472 200 Z" fill="#A4B4D8"/>
+  <path d="M506 216 L532 262 L540 300 L532 300 L520 268 Z" fill="#A4B4D8"/>
+  <!-- light-side texture -->
+  <path d="M158 140 L140 200 L112 260 L100 300 L110 300 L126 260 L152 202 Z" fill="#E1E8F5"/>
+  <path d="M288 160 L276 226 L270 300 L278 300 L282 230 Z" fill="#E1E8F5"/>
+  <path d="M414 120 L398 190 L388 256 L396 256 L404 196 Z" fill="#E1E8F5"/>
+  <!-- ridgelines -->
+  <path d="M178 92 L182 160 L196 236 L190 300 M300 128 L306 222 L308 300 M430 78 L432 150 L446 220 L448 300" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- trees -->
+  <g fill="#6F80A8">
+    <path d="M62 300 l6 -16 l6 16 z M74 300 l5 -12 l5 12 z M88 300 l6 -15 l6 15 z"/>
+    <path d="M250 300 l5 -13 l5 13 z M262 300 l6 -16 l6 16 z M276 300 l5 -11 l5 11 z"/>
+    <path d="M384 300 l6 -15 l6 15 z M398 300 l5 -12 l5 12 z"/>
+    <path d="M512 300 l6 -16 l6 16 z M526 300 l5 -12 l5 12 z M538 300 l5 -14 l5 14 z"/>
+  </g>
+</svg>
