@@ -1,10 +1,8 @@
 // Wind-driven snowfall on a canvas.
 // Three depths: fine distant flakes, mid flakes, and big out-of-focus flakes
-// right in front of the camera. A gusting wind pushes everything sideways, and
-// low "spindrift" streaks blow across the ground in the gusts.
+// right in front of the camera. A light breeze pushes everything sideways.
 
 type Flake = { x: number; y: number; z: number; r: number; fall: number; ph: number; sway: number; rot: number; spin: number; k: number };
-type Drift = { x: number; y: number; len: number; life: number; age: number; v: number };
 
 export function startSnow(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
@@ -37,7 +35,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
       k: Math.floor(Math.random() * 6),
     };
   });
-  const drifts: Drift[] = [];
 
   // Real flakes are not discs: each sprite is a small irregular clump of soft specks,
   // the way a snowflake cluster looks slightly out of focus. Six shapes, two colours.
@@ -121,28 +118,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // spindrift: snow ripped off the ground in gusts, low in the frame
-      if (Math.random() < wd * (2.2 + storm * 4) * intensity && drifts.length < 40 + storm * 60) {
-        drifts.push({ x: -0.2, y: 0.62 - storm * 0.5 + Math.random() * (0.35 + storm * 0.5), len: 0.15 + Math.random() * 0.35, life: 1.2 + Math.random() * 1.5, age: 0, v: 0.5 + Math.random() * 0.5 });
-      }
-      for (let i = drifts.length - 1; i >= 0; i--) {
-        const d = drifts[i];
-        d.age += dt;
-        d.x += d.v * dt * (0.6 + wd * 3);
-        if (d.age > d.life || d.x > 1.3) { drifts.splice(i, 1); continue; }
-        const life = Math.sin((d.age / d.life) * Math.PI);
-        const x0 = d.x * w;
-        const y0 = d.y * h;
-        const grad = ctx.createLinearGradient(x0, y0, x0 + d.len * w, y0);
-        grad.addColorStop(0, 'rgba(255,255,255,0)');
-        grad.addColorStop(0.5, `rgba(255,255,255,${0.22 * life * intensity})`);
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(x0 + (d.len * w) / 2, y0, (d.len * w) / 2, 6 + d.len * 30, -0.04, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.globalAlpha = 1;
     }
     raf = requestAnimationFrame(tick);
