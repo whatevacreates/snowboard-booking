@@ -1,21 +1,29 @@
 /*
- * Everything Wojtek may want to change lives in this file:
- * lessons and prices, the season, working hours, taken slots, and contact details.
- *
- * Dates are written as 'YYYY-MM-DD'. Hours are full hours (9 = 9:00).
+ * Site settings. Slots are NOT here any more: Wojtek adds them himself in the
+ * admin app (/admin/), they live in Firestore and load live on this page.
  */
-window.SITE_CONFIG = {
+
+// Firebase web config (public by design; access is controlled by Firestore rules).
+export const firebaseConfig = {
+  apiKey: 'AIzaSyDxX_5qunuWNABkQSxxdk9p-Ebim9qRnN4',
+  authDomain: 'wojtek-pawlusiak.firebaseapp.com',
+  projectId: 'wojtek-pawlusiak',
+  storageBucket: 'wojtek-pawlusiak.firebasestorage.app',
+  messagingSenderId: '635636509005',
+  appId: '1:635636509005:web:4d1a5e21a37e761d7caf04',
+};
+
+export const SITE_CONFIG = {
   // TODO: real contact details.
   contact: {
-    email: 'rezerwacje@example.com',
+    email: '',            // Wojtek's email, e.g. 'kontakt@wojtekpawlusiak.com'
     phone: '',            // e.g. '+48 600 000 000'
     instagram: '',        // e.g. 'https://instagram.com/…'
   },
 
-  // Where booking requests go.
-  // Empty  -> the visitor's email app opens with a ready-made message to contact.email.
-  // Filled -> the form POSTs JSON here (works with Formspree, Getform, your own API, …).
-  formEndpoint: '',
+  // Web3Forms access key (free). Empty -> requests only go to the admin app.
+  // Filled -> every request is also emailed to Wojtek.
+  web3formsKey: '',
 
   // TODO: prices are placeholders, confirm them with Wojtek.
   lessons: [
@@ -46,47 +54,4 @@ window.SITE_CONFIG = {
     },
   ],
 
-  durations: [1, 2, 3],
-  defaultDuration: 2,
-
-  season: { start: '2026-12-12', end: '2027-04-11' },
-
-  // The day grid shown in the schedule: first lesson can start at `from`,
-  // the last one has to end by `to`.
-  day: { from: 9, to: 16 },
-
-  // Requests closer than this many hours from now are not offered.
-  minNoticeHours: 12,
-
-  // Usual working hours per weekday. 0 = Sunday, 1 = Monday … 6 = Saturday.
-  weekly: {
-    0: [9, 10, 11, 12, 13, 14, 15],
-    1: [],
-    2: [13, 14, 15],
-    3: [9, 10, 11, 12, 13, 14, 15],
-    4: [13, 14, 15],
-    5: [9, 10, 11, 12, 13, 14, 15],
-    6: [9, 10, 11, 12, 13, 14, 15],
-  },
-
-  // Days that differ from the usual week. [] = day off.
-  exceptions: {
-    '2026-12-24': [],
-    '2026-12-25': [],
-    '2026-12-26': [],
-    '2026-12-31': [9, 10, 11],
-    '2027-01-01': [],
-    '2027-01-06': [],
-  },
-
-  // Hours that are already taken.
-  booked: {
-    '2026-12-12': [9, 10, 13, 14],
-    '2026-12-13': [11, 12],
-    '2026-12-19': [9, 10, 11],
-    '2026-12-20': [13, 14, 15],
-    '2027-01-02': [9, 10, 11, 12],
-    '2027-02-13': [10, 11, 14, 15],
-    '2027-02-14': [9, 10],
-  },
 };

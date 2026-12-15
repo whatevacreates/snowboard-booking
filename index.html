@@ -37,7 +37,7 @@
     <section id="rezerwacja" class="booking wrap" aria-labelledby="booking-title">
       <header class="booking__head">
         <h2 id="booking-title">Zarezerwuj lekcję</h2>
-        <p>Wybierz lekcję, dzień i godzinę. Wojtek potwierdzi termin telefonicznie albo mailem.</p>
+        <p>Wojtek sam ustala, kiedy i gdzie trenuje. Wybierz jeden z jego terminów albo po prostu napisz. Wojtek odezwie się i potwierdzi termin.</p>
       </header>
 
       <form id="booking-form" class="booking__grid" novalidate>
@@ -61,7 +61,7 @@
             <li>Pn</li><li>Wt</li><li>Śr</li><li>Cz</li><li>Pt</li><li>So</li><li>Nd</li>
           </ol>
           <div class="calendar__days" id="cal-days"></div>
-          <p class="calendar__legend"><span class="dot" aria-hidden="true"></span> Są wolne godziny na wybraną lekcję</p>
+          <p class="calendar__legend"><span class="dot" aria-hidden="true"></span> Dzień z terminem Wojtka</p>
         </div>
 
         <fieldset class="step step--lesson">
@@ -69,15 +69,17 @@
           <div class="lessons" id="lessons"></div>
         </fieldset>
 
-        <fieldset class="step step--duration">
-          <legend>Ile godzin?</legend>
-          <div class="chips" id="durations"></div>
-        </fieldset>
-
         <section class="step step--hours" aria-labelledby="hours-title">
-          <h3 id="hours-title" class="step__title">O której?</h3>
-          <p class="step__hint" id="hours-date">Wybierz dzień w kalendarzu, a zobaczysz wolne godziny.</p>
-          <div class="schedule" id="schedule" hidden></div>
+          <h3 id="hours-title" class="step__title">Który termin?</h3>
+          <p class="step__hint" id="hours-date">Ładowanie terminów…</p>
+          <div class="slots" id="slots"></div>
+          <label class="slot-card slot-card--none">
+            <input type="radio" name="slot" value="" id="slot-none">
+            <span class="slot-card__body">
+              <span class="slot-card__place">Bez terminu</span>
+              <span class="slot-card__meta">Tylko wiadomość do Wojtka, ustalicie termin razem</span>
+            </span>
+          </label>
         </section>
 
         <fieldset class="step step--details">
@@ -120,7 +122,7 @@
 
           <div class="summary" id="summary" aria-live="polite"></div>
 
-          <button class="btn btn--block" type="submit" id="submit">Wyślij rezerwację</button>
+          <button class="btn btn--block" type="submit" id="submit">Wyślij zapytanie</button>
           <p class="form-message" id="form-message" role="status"></p>
         </fieldset>
       </form>
@@ -150,7 +152,6 @@
     </div>
   </footer>
 
-  <script src="js/config.js"></script>
-  <script src="js/booking.js"></script>
+  <script type="module" src="js/booking.js"></script>
 </body>
 </html>

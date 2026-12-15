@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Firebase Auth UIDs allowed to manage slots and read requests.
+    // Eva now; add Wojtek's UID here later.
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['ADMIN_UID'];
+    }
+
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    match /slots/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /requests/{id} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['slotId', 'slotLabel', 'lesson', 'name', 'phone', 'email', 'level', 'people', 'notes', 'createdAt', 'status'])
+        && request.resource.data.keys().hasAll(['lesson', 'name', 'phone', 'email', 'createdAt', 'status'])
+        && (request.resource.data.get('slotId', null) == null || str(request.resource.data.slotId, 64))
+        && str(request.resource.data.get('slotLabel', ''), 200)
+        && str(request.resource.data.lesson, 80)
+        && str(request.resource.data.name, 100) && request.resource.data.name.size() > 0
+        && str(request.resource.data.phone, 40)
+        && str(request.resource.data.email, 120)
+        && str(request.resource.data.get('level', ''), 80)
+        && (request.resource.data.get('people', 1) is int && request.resource.data.get('people', 1) >= 1 && request.resource.data.get('people', 1) <= 10)
+        && str(request.resource.data.get('notes', ''), 2000)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

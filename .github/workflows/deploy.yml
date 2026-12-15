@@ -1,5 +1,5 @@
 # Builds the hero (Vite + React) and publishes it to GitHub Pages on every push to main.
-# The original booking page is published alongside it at /rezerwacja/.
+# The booking page is published alongside it at /rezerwacja/ and Wojtek's admin app at /admin/.
 # One-time setup on GitHub: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -37,6 +37,7 @@ jobs:
           mkdir -p _site/rezerwacja
           cp -r hero-prototype/dist/. _site/
           cp -r index.html css js assets _site/rezerwacja/
+          cp -r admin _site/admin
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

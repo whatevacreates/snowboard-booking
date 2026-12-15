@@ -174,7 +174,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   grid-template-columns: minmax(320px, 5fr) 6fr;
   grid-template-areas:
     "cal lesson"
-    "cal duration"
     "cal hours"
     "cal details";
   gap: 2.5rem clamp(2rem, 4vw, 4rem);
@@ -182,14 +181,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .calendar        { grid-area: cal; position: sticky; top: 1.5rem; }
 .step--lesson    { grid-area: lesson; }
-.step--duration  { grid-area: duration; }
 .step--hours     { grid-area: hours; }
 .step--details   { grid-area: details; }
 
 @media (max-width: 900px) {
   .booking__grid {
     grid-template-columns: 1fr;
-    grid-template-areas: "lesson" "duration" "cal" "hours" "details";
+    grid-template-areas: "lesson" "cal" "hours" "details";
   }
   .calendar { position: static; }
 }
@@ -273,7 +271,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .day--open { background: var(--lime-soft); cursor: pointer; }
 .day--open:hover { background: var(--lime); }
 .day.is-today { box-shadow: inset 0 0 0 2px var(--lavender); }
-.day.is-selected { background: var(--ink); color: var(--lime); }
+.day--full { background: var(--lavender-soft); color: var(--ink-soft); cursor: pointer; text-decoration: line-through; }
+.day.is-selected { background: var(--ink); color: var(--lime); text-decoration: none; }
 
 .calendar__legend {
   display: flex; align-items: center; gap: .5rem;
@@ -466,3 +465,40 @@ textarea { resize: vertical; }
 .site-footer :focus-visible { outline-color: var(--lime); }
 .site-footer__copy { color: var(--lavender-soft); font-size: var(--fs-sm); }
 @media (max-width: 640px) { .site-footer__inner { grid-template-columns: 1fr; } }
+
+/* ---- slot cards (Wojtek's own terms) ---- */
+.slots { display: grid; gap: .75rem; margin-bottom: .75rem; }
+.slots:empty { display: none; }
+.slot-card {
+  position: relative;
+  display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; align-items: center;
+  padding: 1rem 1.25rem;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  cursor: pointer;
+  transition: border-color .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+.slot-card:hover { border-color: var(--ink); }
+.slot-card input { position: absolute; opacity: 0; pointer-events: none; }
+.slot-card__body { display: grid; gap: .15rem; }
+.slot-card__place { font: 600 var(--fs-md)/1.2 var(--display); }
+.slot-card__meta { font-weight: 600; }
+.slot-card__note { color: var(--ink-soft); font-size: .95rem; }
+.slot-card__tag {
+  padding: .35rem .8rem; border-radius: 999px;
+  background: var(--snow); font-weight: 700; white-space: nowrap;
+}
+.slot-card:has(input:checked) { background: var(--lime); border-color: var(--ink); box-shadow: var(--slab); }
+.slot-card:has(input:checked) .slot-card__note { color: var(--ink); }
+.slot-card:has(input:checked) .slot-card__tag { background: var(--ink); color: var(--lime); }
+.slot-card:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.slot-card.is-taken { cursor: not-allowed; background: var(--snow); border-style: dashed; }
+.slot-card.is-taken:hover { border-color: var(--line); }
+.slot-card.is-taken .slot-card__place,
+.slot-card.is-taken .slot-card__meta { color: var(--ink-soft); }
+.slot-card.is-taken .slot-card__tag { background: var(--lavender); color: var(--white); }
+.slot-card--none { border-style: dashed; }
+.slot-card--none .slot-card__place { font-size: var(--fs-base); }
+.slot-card--none .slot-card__meta { font-weight: 500; color: var(--ink-soft); }
+.summary__price small { font: 500 var(--fs-sm)/1 var(--body); color: var(--ink-soft); }

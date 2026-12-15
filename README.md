@@ -1,7 +1,7 @@
 # Wojtek Pawlusiak: snowboard lesson booking
 
-A one-page site where people pick a lesson, a day and a start time, then send Wojtek a booking request.
-Plain HTML, CSS and JavaScript: no build step and no dependencies.
+A one-page site where people see the training slots Wojtek has added himself (day, place, length) and send him a request for one, or just a message. Wojtek confirms or changes the date himself: there is no self-service calendar booking.
+Plain HTML, CSS and JavaScript, no build step. Data lives in Firebase (project `wojtek-pawlusiak`, free Spark plan): Firestore for slots and requests, Firebase Auth for the admin login.
 
 ## Run it
 
@@ -18,8 +18,10 @@ python3 -m http.server 8000
 | --- | --- |
 | `index.html` | Page content (Polish) |
 | `css/styles.css` | All styles; colours and type are tokens at the top |
-| `js/config.js` | **The file to edit:** lessons, prices, season, working hours, taken slots, contact |
-| `js/booking.js` | Calendar, schedule, summary and form sending |
+| `js/config.js` | Firebase config, lessons and prices, contact, optional Web3Forms key |
+| `js/booking.js` | Live slots (Firestore), calendar, slot cards, summary, sending requests |
+| `admin/` | Wojtek's phone app (PWA) at `/admin/`: log in, add / mark taken / delete slots, read requests |
+| `firestore.rules` | Security rules, published in the Firebase console (Firestore → Rules) |
 | `assets/img/mountains.svg` | Placeholder picture on top of the calendar |
 
 ## Before going live
@@ -28,15 +30,13 @@ python3 -m http.server 8000
 - [ ] **Contact:** set the real `email`, `phone` and `instagram` in `js/config.js`.
 - [ ] **Prices:** the numbers in `js/config.js` are placeholders.
 - [ ] **Bio:** replace the "O mnie" text in `index.html` with Wojtek's own.
-- [ ] **Schedule:** set `season`, `weekly`, `exceptions` and `booked` in `js/config.js`. The `booked` entries in the repo are sample data.
-- [ ] **Where requests go:** see below.
+- [ ] **Email copies:** create a free Web3Forms access key for Wojtek's email and put it in `web3formsKey` in `js/config.js`. Until then requests only show in the admin app.
+- [ ] **Wojtek's login:** create his user in Firebase → Authentication → Users and add his UID to `isAdmin()` in `firestore.rules`, then publish the rules.
 
-## How booking requests are sent
+## Data
 
-- `formEndpoint` empty (the default): the visitor's email app opens with a ready-made message to `contact.email`.
-- `formEndpoint` set: the form POSTs JSON to that URL. A form service such as Formspree works without any server code: create a form there and paste its endpoint URL.
-
-Taken slots are not synced automatically. When Wojtek confirms a lesson, add the hours to `booked` in `js/config.js`. Two-way availability (for example a Google Calendar sync) would need a small backend.
+- `slots`: `{ date 'YYYY-MM-DD', place, hours, time 'HH:MM' or '' (= to be agreed), note, taken, createdAt }`. Anyone can read; only admins write.
+- `requests`: `{ slotId|null, slotLabel, lesson, name, phone, email, level, people, notes, createdAt, status }`. Anyone can create (checked keys and sizes); only admins read, mark done or delete.
 
 ## Design
 
@@ -46,4 +46,4 @@ Taken slots are not synced automatically. When Wojtek confirms a lesson, add the
 
 ## Deploy
 
-Any static host works: Netlify, Vercel, Cloudflare Pages or GitHub Pages. Upload the folder as it is.
+GitHub Pages serves the `gh-pages` branch: the built cover at `/`, this booking page at `/rezerwacja/` (root `index.html`, `css/`, `js/`, `assets/`) and `admin/` at `/admin/`. The domain must be in Firebase → Authentication → Settings → Authorised domains.
