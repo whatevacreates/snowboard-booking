@@ -280,6 +280,27 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 @keyframes nudge { 50% { translate: 0 5px; } }
 
+/* the arrow is a button: a click glides to the next headline (App.tsx, next()) */
+.hint { pointer-events: none; transition: opacity 0.35s; }
+.hint__btn {
+  pointer-events: auto;
+  display: inline-block;
+  padding: 14px 28px; /* a big enough target for a finger */
+  margin: -14px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hint__btn .arrow { transition: translate 0.25s; }
+.hint__btn:hover .arrow { translate: 0 6px; }
+.hint__btn:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+.hint.is-off .hint__btn { pointer-events: none; }
+.hint.is-low { top: auto !important; bottom: clamp(10px, 2vh, 24px) !important; }
+
 /* the W is drawn into this canvas (App.tsx), which is a little larger than the screen */
 .w {
   position: absolute;
@@ -356,7 +377,11 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .powder canvas, .powder img { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
 .powder img { opacity: 0; }
 /* the clip's overcast grey lifted to the valley's white */
-.powder canvas { filter: brightness(1.13) contrast(0.96) saturate(0.92); }
+/* screen-sized canvases for everything that moves and is made of pictures (see App.tsx) */
+.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+.fx--clouds { z-index: 4; }
+.fx--powder { z-index: 6; }
+.fx--tap { z-index: 7; }
 .beat { transform-origin: 50% 30%; }
 
 .mist {
@@ -366,6 +391,19 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   background: radial-gradient(ellipse at 50% 55%, #f5f7fb 0%, #e4e9f1 60%, #d8e0ea 100%);
   opacity: 0;
   pointer-events: none;
+  /* its own layer: its opacity changes on every scroll frame and must not repaint anything */
+  will-change: opacity;
+  transform: translateZ(0);
+}
+
+/* the page's ground turning from white to the mist colour (opacity set in App.tsx) */
+.ground {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transform: translateZ(0);
 }
 
 /* ---------- winter valley ---------- */
@@ -375,12 +413,15 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   inset: 0;
   visibility: hidden;
   opacity: 0;
+  will-change: opacity;
+  transform: translateZ(0);
 }
 
 .sky {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#bcc9db 0%, #d6dfea 40%, #e8edf4 68%);
+  /* white sky, like the first screen: no grey around the mountains */
+  background: linear-gradient(#ffffff 0%, #f7f9fc 45%, #eef2f7 75%);
 }
 
 .layer {

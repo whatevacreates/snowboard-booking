@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
 import JUMP_META from './rider11-meta.json';
+import POW_META from './powder-meta.json';
+import SLIDE_META from './slide-meta.json';
 import { BEATS, BOOKING_URL } from './copy';
 import Booking from './Booking';
 
@@ -51,13 +53,19 @@ type FrameMeta = { ox: number; oy: number; sx: number; sw: number; bx: number; b
 const META = JUMP_META as FrameMeta[];
 const TAKEOFF = META.findIndex((m, i) => i > 5 && !m.g); // first airborne frame
 const APEX = META.reduce((best, m, i) => (m.top < META[best].top ? i : best), 0);
-// on wide screens Wojtek is drawn smaller and stands higher than his clip's own framing,
-// as in the sketch: the foot of the first screen belongs to the text and the arrow
-const RIDER_WIDE = 0.95;
+// Wojtek's size on wide screens, next to his clip's own framing (1.14 = 20% bigger than
+// the 0.95 he had before)
+const RIDER_WIDE = 1.14;
+// wide screens: at the top of the jump his board clears the W's peaks by this share of the
+// screen height
+const JUMP_CLEAR = 0.04;
+// wide screens: where he rides, as a share of the screen width (the white snow right of
+// the W); he only crosses to the W's middle in the air
+const RIDE_X = 0.655;
 // the first frame (portrait) on wide screens: its size next to the riding frames, how far
 // further right it stands (px, capped by width) and how far below the W's base its board
 // rests (share of the W's height): big, in front of the W and the headline
-const FIRST_WIDE = { size: 1.14, right: 420, ground: 0.17 };
+const FIRST_WIDE = { size: 1.14, right: 0, ground: 0.17 };
 // wide screens, first screen: the W's shadow lies this far down the W box (share of the W's
 // height), so the W floats well above it
 const SHADOW_AT = 1.02;
@@ -66,6 +74,9 @@ const GRID = { margin: 2.5, gap: 1.5, small: 1 };
 // the W image: where its peaks start and its base ends, as shares of its height
 const W_PEAKS = 0.0854;
 const W_BASE = 0.874;
+// how far the clip's own takeoff lifts his board by the top of the jump (share of the frame
+// height; negative = up), so the extra arc only adds what is missing
+const APEX_RISE = META[APEX].by - META[Math.max(0, TAKEOFF - 1)].by;
 const SECOND_SCALE = 0.84; // size of the first riding frame next to the portrait (1 = same size)
 // the first screen's headline and text switch off (no fade) when Wojtek is almost behind the W
 const COPY_OFF = (JUMP[1] * (APEX + 3)) / (JUMP_FRAMES - 1);
@@ -83,9 +94,20 @@ const COPY_OFF = (JUMP[1] * (APEX + 3)) / (JUMP_FRAMES - 1);
 }
 // ---- "Dla kogo?": Wojtek bursts through the powder and through the headline
 // (frames cut from IMG_3179 with tools/cut_powder.py, public/images/powder)
+// ---- "Każdy stok może być Twoim snowparkiem": Wojtek ollies in from the left, boardslides
+// along the top of the last line ("Twoim snowparkiem": flat, no dot of Ż or accent of Ć in his
+// way) and drops off its end. He moves as he does in his own footage: 17 frames of IMG_7267
+// (0.55 s: the ollie, the landing on the rail, the slide), played with the scroll.
+// The frames are cut and prepared by tools/slide_track.py and tools/slide_frames.py: each is
+// turned so that his board lies flat and brought to one size. slide-meta.json: for each file its
+// size and the point under the middle of his board (cx, cy); land = the first frame on the rail;
+// height = his height in that frame, the measure for his size on screen
+const TAP_BEAT = BEATS.findIndex((b) => b.tap);
+const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
+const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
-const POW_ASPECT = 974 / 1068; // width / height of a powder frame
+const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
 const POW_ANCHOR = { x: 0.56, y: 0.45 }; // this point of the frame sits on the middle of the screen
 // within the block's stretch of scroll (0..1): he rides from RIDE[0] to RIDE[1]; the text
 // bursts while he passes through it; the whiteout is full at WHITE[1]
@@ -128,11 +150,6 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const bell = (p: number, c: number, w: number) => Math.exp(-(((p - c) / w) ** 2));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function mixColor(a: number[], b: number[], t: number) {
-  return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')})`;
-}
-
-const GROUND = [255, 255, 255]; // white, so the snow at Wojtek's feet blends into the page
 const MIST = [228, 233, 242];
 
 // mountain cloud we fly through on the way from the W into the valley: thin, wispy
@@ -178,8 +195,10 @@ export default function App() {
   const copy = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
-  const cloudEls = useRef<(HTMLImageElement | null)[]>([]);
+  const nextRef = useRef<() => void>(() => {});
+  const fxClouds = useRef<HTMLCanvasElement>(null);
   const mist = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const layerEls = useRef<Record<string, HTMLDivElement | null>>({});
   const snowCanvas = useRef<HTMLCanvasElement>(null);
@@ -188,10 +207,8 @@ export default function App() {
   const shadowEl = useRef<HTMLDivElement>(null);
   const beatEls = useRef<(HTMLElement | null)[]>([]);
   const bookingEl = useRef<HTMLDivElement>(null);
-  const powEl = useRef<HTMLDivElement>(null);
-  const powCanvas = useRef<HTMLCanvasElement>(null);
-  const powVeil = useRef<(HTMLImageElement | null)[]>([]);
-  const powBurst = useRef<(HTMLImageElement | null)[]>([]);
+  const fxPowder = useRef<HTMLCanvasElement>(null);
+  const fxTap = useRef<HTMLCanvasElement>(null);
 
 
 
@@ -235,19 +252,34 @@ export default function App() {
     document.fonts?.ready.then(() => { fontsReady = 1; });
     let snow: ReturnType<typeof startSnow> | null = null;
 
-    // preload the jump frames; draw the current one onto a canvas (no decode hitches)
-    const frames: HTMLImageElement[] = [];
-    for (let i = 0; i < JUMP_FRAMES; i++) {
-      const im = new Image();
-      im.src = `./images/rider11/f-${String(i).padStart(2, '0')}.webp`;
-      im.decode?.().catch(() => {});
-      frames.push(im);
-    }
+    // Every picture that moves is decoded once and kept in memory as an ImageBitmap, then drawn
+    // into a canvas. (As <img> layers the browser decodes them when it likes and may drop them
+    // again while scrolling: a tile whose picture is not ready shows as an empty rectangle.)
+    type Pic = ImageBitmap | HTMLImageElement;
+    let alive = true;
+    const loadPic = (src: string, done: (pic: Pic) => void, width?: number) => {
+      const viaImg = () => {
+        const im = new Image();
+        im.onload = () => { if (alive) done(im); };
+        im.src = src;
+      };
+      if (!('createImageBitmap' in window)) return viaImg();
+      fetch(src)
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b, width ? { resizeWidth: width, resizeQuality: 'high' } : undefined))
+        .then((bm) => { if (alive) done(bm); else bm.close(); })
+        .catch(viaImg);
+    };
+    const num = (i: number) => String(i).padStart(2, '0');
+
+    // Wojtek's jump
+    const frames: (Pic | undefined)[] = new Array(JUMP_FRAMES);
     let drawn = -1;
+    for (let i = 0; i < JUMP_FRAMES; i++) loadPic(`./images/rider11/f-${num(i)}.webp`, (pic) => { frames[i] = pic; if (i === 0) drawn = -1; });
     const drawFrame = (i: number) => {
       const cv = riderCanvas.current;
       const im = frames[i];
-      if (!cv || i === drawn || !im.complete || !im.naturalWidth) return;
+      if (!cv || i === drawn || !im) return;
       const ctx = cv.getContext('2d')!;
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, cv.width, cv.height);
@@ -255,27 +287,110 @@ export default function App() {
       drawn = i;
     };
 
+    // the W and the six mist pictures
+    let wPic: Pic | undefined;
+    loadPic('./images/w-float.webp', (pic) => { wPic = pic; wKey = ''; });
+    const mistPics: Record<string, Pic> = {};
+    for (let i = 1; i <= 6; i++) loadPic(`./images/mist-${i}.webp`, (pic) => { mistPics[`mist-${i}`] = pic; });
+    const MIST_AR = 900 / 1440; // height / width of a mist picture
+
     // the powder frames for "Dla kogo?", loaded once the page is up (they are needed late)
-    const powFrames: HTMLImageElement[] = [];
+    const powFrames: (Pic | undefined)[] = new Array(POW_FRAMES);
+    let powAsked = false;
     const loadPowder = () => {
-      for (let i = 0; i < POW_FRAMES; i++) {
-        const im = new Image();
-        im.src = `./images/powder/p-${String(i).padStart(2, '0')}.webp`;
-        im.decode?.().catch(() => {});
-        powFrames.push(im);
-      }
+      if (powAsked) return;
+      powAsked = true;
+      for (let i = 0; i < POW_FRAMES; i++) loadPic(`./images/powder/p-${num(i)}.webp`, (pic) => { powFrames[i] = pic; }, window.innerWidth < 700 ? Math.max(2, Math.round(POW_META.frames[i][2] / 2)) : undefined); // phones get half-size frames
     };
     const powTimer = window.setTimeout(loadPowder, 1200);
-    let powDrawn = -1;
-    const drawPowder = (i: number) => {
-      const cv = powCanvas.current;
-      const im = powFrames[i];
-      if (!cv || i === powDrawn || !im || !im.complete || !im.naturalWidth) return;
-      const ctx = cv.getContext('2d')!;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(im, 0, 0, cv.width, cv.height);
-      powDrawn = i;
+    // Wojtek's boardslide on the last block, loaded a little later
+    const tapFrames: (Pic | undefined)[] = [];
+    let tapAsked = false;
+    const loadTap = () => {
+      if (tapAsked) return;
+      tapAsked = true;
+      SLIDE_META.frames.forEach((_, i) => loadPic(`./images/slide/s-${num(i)}.webp`, (pic) => { tapFrames[i] = pic; }));
     };
+    const tapTimer = window.setTimeout(loadTap, 2200);
+    let tapDirty = false;
+    // the top edge of the first line's letters, column by column (with the dot of Ż and the
+    // accent of Ć), measured with the layout: top[i] is the page y of the highest ink at x0 + i*dx
+    let tapLine = { left: 0, right: 0, fs: 0, x0: 0, dx: 1, top: new Float32Array(0) };
+    // the highest point under a board that reaches from x - half to x + half
+    const restOn = (x: number, half: number) => {
+      const { x0, dx, top } = tapLine;
+      const a = Math.max(0, Math.floor((x - half - x0) / dx));
+      const b = Math.min(top.length - 1, Math.ceil((x + half - x0) / dx));
+      let y = Infinity;
+      for (let i = a; i <= b; i++) if (top[i] < y) y = top[i];
+      if (y < Infinity) return y;
+      // between two words: the board bridges the gap, from the letter before to the letter after
+      let l = a; while (l > 0 && !(top[l] < Infinity)) l--;
+      let r = b; while (r < top.length - 1 && !(top[r] < Infinity)) r++;
+      const yl = top[l] < Infinity ? top[l] : top[r];
+      const yr = top[r] < Infinity ? top[r] : top[l];
+      return r > l ? mix(yl, yr, ((x - x0) / dx - l) / (r - l)) : yl;
+    };
+    let cloudsDirty = false; // something is drawn on the cloud canvas
+    let powderDirty = false;
+    // a canvas the size of the screen (k = canvas pixels per CSS pixel), cleared, ready to draw
+    const fresh = (cv: HTMLCanvasElement, vw: number, vh: number, k: number) => {
+      const w = Math.round(vw * k);
+      const h = Math.round(vh * k);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const ctx = cv.getContext('2d')!;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      ctx.globalAlpha = 1;
+      return ctx;
+    };
+
+    // ---- the arrow: a click glides to the next stop (each headline fully on screen, then the
+    // booking). After a click the arrow stays, so people who click can go on clicking; it goes
+    // back to its old self (gone after the first bit of scroll) once they scroll by themselves.
+    const STOPS = [
+      // "Dla kogo?" stops before Wojtek bursts through it: the next click plays the burst
+      ...BEAT_T.slice(0, -1).map(([a, b, c2, d], i) => (i === POW_BEAT ? Math.max(b, a + (d - a) * 0.12) : (b + c2) / 2)),
+      BEAT_T[BEAT_T.length - 1][1],
+      1 / HERO_SHARE, // the booking: the end of the page
+    ];
+    let guided = false;
+    let glide = 0; // the running animation frame, 0 when none
+    const scrollMax = () => document.documentElement.scrollHeight - window.innerHeight;
+    const stopGlide = () => { if (glide) cancelAnimationFrame(glide); glide = 0; };
+    const glideTo = (t1: number) => {
+      stopGlide();
+      const max = scrollMax();
+      const y0 = window.scrollY;
+      const y1 = Math.min(max, t1 * max * HERO_SHARE);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, y1); return; }
+      // long enough to see what happens on the way (the jump, the powder), never sluggish
+      const dur = clamp(Math.abs(y1 - y0) / Math.max(1, max * HERO_SHARE) * 4.2, 0.9, 3.2) * 1000;
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = clamp((now - start) / dur);
+        const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+        window.scrollTo(0, mix(y0, y1, e));
+        glide = k < 1 ? requestAnimationFrame(step) : 0;
+      };
+      glide = requestAnimationFrame(step);
+    };
+    const next = () => {
+      guided = true;
+      const max = scrollMax();
+      const now = max > 0 ? window.scrollY / (max * HERO_SHARE) : 0;
+      const to = STOPS.find((s2) => s2 > now + 0.01);
+      if (to !== undefined) glideTo(to);
+    };
+    nextRef.current = next;
+    // their own scrolling takes over from the arrow
+    const own = () => { stopGlide(); guided = false; };
+    const ownKey = (e: KeyboardEvent) => {
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && !(e.target as HTMLElement)?.closest?.('button')) own();
+    };
+    window.addEventListener('wheel', own, { passive: true });
+    window.addEventListener('touchmove', own, { passive: true }); // a swipe, not a tap on the arrow
+    window.addEventListener('keydown', ownKey);
 
     const readScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -364,11 +479,12 @@ export default function App() {
         const dx = (left + tx + WPAD) * dpr;
         const dy = (top + ty + WPAD) * dpr;
         const k = `${dx.toFixed(1)},${dy.toFixed(1)},${(W * s).toFixed(1)},${cw}`;
-        if (k !== wKey && img.complete && img.naturalWidth) {
+        const wsrc = wPic ?? (img.complete && img.naturalWidth ? img : undefined);
+        if (k !== wKey && wsrc) {
           const ctx = wcv.getContext('2d')!;
           ctx.clearRect(0, 0, cw, ch);
-          ctx.imageSmoothingQuality = W * s * dpr < img.naturalWidth ? 'high' : 'low'; // careful sampling only when shrinking
-          ctx.drawImage(img, dx, dy, W * s * dpr, H * s * dpr);
+          ctx.imageSmoothingQuality = W * s * dpr < IMG_W ? 'high' : 'low'; // careful sampling only when shrinking
+          ctx.drawImage(wsrc, dx, dy, W * s * dpr, H * s * dpr);
           wKey = k;
         }
         const wf = wb > 0.05 ? `blur(${wb.toFixed(1)}px)` : 'none';
@@ -422,10 +538,58 @@ export default function App() {
           ix: intro.current!.offsetLeft + intro.current!.offsetWidth / 2,
           iy: intro.current!.offsetTop + intro.current!.offsetHeight / 2,
         };
-        beatEls.current.forEach((el) => {
+        beatEls.current.forEach((el, i) => {
           const h2 = el?.firstElementChild as HTMLElement | null;
-          if (el && h2) el.style.top = `${vh / 2 - h2.offsetHeight / 2}px`;
+          // the block he rides on sits lower, so that he has room above it
+          if (el && h2) el.style.top = `${vh / 2 - h2.offsetHeight / 2 + (i === TAP_BEAT ? vh * (narrow ? 0.06 : 0.11) : 0)}px`;
         });
+        // where the letters he slides on stand (the block never moves, so once per layout is enough):
+        // the last line is drawn once more into a canvas with the same font, and its top edge read
+        const tb = TAP_BEAT >= 0 ? beatEls.current[TAP_BEAT] : null;
+        const line0 = tb?.querySelector('h2 > span:last-child') as HTMLElement | null; // the last line: "Twoim snowparkiem", flat on top, no dots or accents
+        const txt = line0?.firstChild;
+        if (line0 && txt && txt.nodeType === Node.TEXT_NODE) {
+          const cs = getComputedStyle(line0);
+          const fsT = parseFloat(cs.fontSize);
+          // only the first line as it is shown (on a phone the title wraps into more lines)
+          const rg = document.createRange();
+          const full = txt.textContent || '';
+          let n = full.length;
+          let firstTop = NaN;
+          for (let c = 0; c < full.length; c++) {
+            rg.setStart(txt, c);
+            rg.setEnd(txt, c + 1);
+            const r = rg.getBoundingClientRect();
+            if (Number.isNaN(firstTop)) firstTop = r.top;
+            else if (r.top > firstTop + fsT * 0.5) { n = c; break; }
+          }
+          const vis = full.slice(0, n).replace(/\s+$/, '');
+          rg.setStart(txt, 0);
+          rg.setEnd(txt, vis.length);
+          const lr = rg.getBoundingClientRect();
+          const shown = cs.textTransform === 'uppercase' ? vis.toLocaleUpperCase('pl') : vis;
+          const pad = Math.ceil(fsT * 0.3);
+          const cv = document.createElement('canvas');
+          cv.width = Math.ceil(lr.width + pad * 2);
+          cv.height = Math.ceil(fsT * 1.6);
+          const g = cv.getContext('2d', { willReadFrequently: true })!;
+          g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const ls = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+          if ('letterSpacing' in g) (g as unknown as { letterSpacing: string }).letterSpacing = ls;
+          const m = g.measureText(shown);
+          const base = Math.ceil(fsT * 1.25);
+          g.fillText(shown, pad, base);
+          const px = g.getImageData(0, 0, cv.width, cv.height).data;
+          const k = m.width > 0 ? lr.width / m.width : 1; // the page's own word widths
+          const pageBase = lr.top + m.fontBoundingBoxAscent; // the text box starts at the font's ascent above the baseline
+          const top = new Float32Array(cv.width).fill(Infinity);
+          for (let xx = 0; xx < cv.width; xx++) {
+            for (let yy = 0; yy < cv.height; yy++) {
+              if (px[(yy * cv.width + xx) * 4 + 3] > 110) { top[xx] = pageBase - (base - yy); break; }
+            }
+          }
+          tapLine = { left: lr.left, right: lr.right, fs: fsT, x0: lr.left - pad * k, dx: k, top };
+        }
       }
       const { cx, cy, ix, iy } = lay;
       const ts = Math.pow(s, 0.85);
@@ -438,7 +602,17 @@ export default function App() {
       it.style.transform = `translate3d(${fcx + (ix - f0x) * ts - ix + cmx * -4 * par}px, ${fcy + (iy - f0y) * ts - iy + cmy * -3 * par}px, 0) scale(${ts})`;
       it.style.opacity = c.style.opacity;
       it.style.visibility = c.style.visibility;
-      hint.current!.style.opacity = String(1 - smooth(ramp(p, 0, 0.06)));
+      {
+        // the arrow: gone after the first bit of scroll, unless they are clicking their way
+        // through; it leaves for good at the booking
+        const atEnd = t > STOPS[STOPS.length - 1] - 0.02;
+        const show = atEnd ? 0 : guided ? (glide ? 0.35 : 1) : 1 - smooth(ramp(p, 0, 0.06));
+        const hn = hint.current!;
+        hn.style.opacity = String(show);
+        hn.classList.toggle('is-off', show < 0.2);
+        // past the cover the arrow sits at the foot of the screen, clear of the headlines' text
+        hn.classList.toggle('is-low', guided && p > COPY_OFF * 0.6);
+      }
 
       // ---- text blocks along the scroll
       BEAT_T.forEach(([a, b, c2, d], i) => {
@@ -447,7 +621,7 @@ export default function App() {
         const tin = smooth(ramp(p, a, b));
         const tout = smooth(ramp(p, c2, d));
         // the last block leaves when the booking panel comes in
-        const o = tin * (1 - tout) * (i === BEAT_T.length - 1 ? 1 - smooth(ramp(bk, 0, 0.4)) : 1);
+        const o = tin * (1 - tout) * (i === BEAT_T.length - 1 ? 1 - smooth(ramp(bk, 0.55, 0.75)) : 1);
         if (i === POW_BEAT && !reduce) {
           // this one does not fade out: it bursts into snow as Wojtek rides through it
           const tb = smooth(ramp((p - a) / (d - a), POW_T.burst[0], POW_T.burst[1]));
@@ -456,7 +630,6 @@ export default function App() {
           el.style.visibility = ob < 0.01 ? 'hidden' : 'visible';
           el.style.transform = `scale(${1 + tb * tb * 0.9})`;
           el.style.filter = tb > 0.001 ? `blur(${tb * 18}px)` : '';
-          el.style.letterSpacing = `${tb * 0.12}em`;
           return;
         }
         el.style.opacity = String(o);
@@ -464,7 +637,7 @@ export default function App() {
         // every block sits at the same height (see .beat in styles.css) and never moves:
         // it only fades in and out
       });
-      const bo = smooth(ramp(bk, 0.35, 0.85));
+      const bo = smooth(ramp(bk, 0.62, 1));
       const be = bookingEl.current!;
       be.style.opacity = String(bo);
       be.style.visibility = bo < 0.01 ? 'hidden' : 'visible';
@@ -472,82 +645,172 @@ export default function App() {
       be.style.transform = `translate3d(0, ${reduce ? 0 : (1 - bo) * 40}px, 0)`;
 
       // ---- ground: snow white -> mist
-      stage.current!.style.backgroundColor = mixColor(GROUND, MIST, smooth(ramp(p, 0.3, 0.6)));
+      // (a layer of the mist colour fades in over the white page: changing the page's own
+      // background would repaint the whole screen on every frame)
+      ground.current!.style.opacity = String(smooth(ramp(p, 0.3, 0.6)));
 
       // ---- clouds flying past
-      CLOUDS.forEach((cl, i) => {
-        const el = cloudEls.current[i];
-        if (!el) return;
-        const u = ramp(p, cl.start, cl.start + 0.17);
-        if (u <= 0 || u >= 1) {
-          if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
-          return;
-        }
-        el.style.visibility = 'visible';
-        const sc = 0.8 + u * u * 4.2; // vapour swells as it comes at us
-        const spread = easeIn(u) * vw * 0.9;
-        const x = vw / 2 + cl.x * vw * (0.4 + u) + cl.dir[0] * spread + u * vw * 0.3; // pushed by the wind
-        const y = vh * 0.5 + cl.y * vh * (0.4 + u) + cl.dir[1] * spread * 0.6;
-        el.style.width = `${cl.w * Math.max(vw, 760) * 0.6}px`; // on a phone they keep a cloud's size
-        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${sc})`;
-        el.style.opacity = String(u > 0 && u < 1 ? Math.min(1, Math.sin(Math.PI * u) ** 0.6 * 1.15) : 0);
-      });
+      {
+        const now = performance.now() / 1000;
+        let ctx: CanvasRenderingContext2D | null = null;
+        CLOUDS.forEach((cl, i) => {
+          const u = ramp(p, cl.start, cl.start + 0.17);
+          const pic = mistPics[cl.img];
+          if (u <= 0 || u >= 1 || !pic) return;
+          if (!ctx) ctx = fresh(fxClouds.current!, vw, vh, 1); // soft vapour: one canvas pixel per CSS pixel is plenty
+          const sc = 0.8 + u * u * 4.2; // vapour swells as it comes at us
+          const spread = easeIn(u) * vw * 0.9;
+          // each bank also drifts gently on its own, at its own pace
+          const drift = reduce ? 0 : Math.sin((now / (19 + (i % 3) * 7)) * Math.PI + i * 1.7);
+          const x = vw / 2 + cl.x * vw * (0.4 + u) + cl.dir[0] * spread + u * vw * 0.3 + drift * vw * 0.018; // pushed by the wind
+          const y = vh * 0.5 + cl.y * vh * (0.4 + u) + cl.dir[1] * spread * 0.6 - drift * vh * 0.006;
+          const w = cl.w * Math.max(vw, 760) * 0.6 * sc * (1.025 + 0.025 * drift); // on a phone they keep a cloud's size
+          ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * u) ** 0.6 * 1.15);
+          ctx.drawImage(pic, x - w / 2, y - (w * MIST_AR) / 2, w, w * MIST_AR);
+        });
+        if (ctx) cloudsDirty = true;
+        else if (cloudsDirty) { fresh(fxClouds.current!, vw, vh, 1); cloudsDirty = false; }
+      }
       // ---- "Dla kogo?": Wojtek through the powder, the burst and the whiteout
       let powWhite = 0;
       let powSnow = 0;
-      if (POW_BEAT >= 0 && powEl.current) {
+      if (POW_BEAT >= 0 && fxPowder.current) {
         const [pa, , , pd] = BEAT_T[POW_BEAT];
         const t = (p - pa) / (pd - pa); // 0..1 along the block, past 1 while the next one arrives
         const u = ramp(t, POW_T.ride[0], POW_T.ride[1]);
         const white = smooth(ramp(t, POW_T.white[0], POW_T.white[1])) * (1 - smooth(ramp(t, 1.04, 1.04 + POW_T.clear)));
         const on = !reduce && t > 0 && t < 1.04 + POW_T.clear;
-        const pw = powEl.current;
-        pw.style.visibility = on ? 'visible' : 'hidden';
-        if (on) {
-          if (!powFrames.length) loadPowder();
-          drawPowder(Math.min(POW_FRAMES - 1, Math.floor(u * POW_FRAMES)));
-          // the frame: its anchor on the middle of the screen, growing a little as he comes at us
+        if (!on) {
+          if (powderDirty) { fresh(fxPowder.current, vw, vh, 1); powderDirty = false; }
+        } else {
+          loadPowder();
+          powderDirty = true;
+          // everything of this moment is drawn into one canvas, back to front
+          const ctx = fresh(fxPowder.current, vw, vh, Math.min(window.devicePixelRatio || 1, 1.5));
           const ph = Math.min(vh * 1.3, (vw * 1.7) / POW_ASPECT);
           const pwid = ph * POW_ASPECT;
-          const cv = powCanvas.current!;
-          cv.style.width = `${pwid}px`;
-          cv.style.height = `${ph}px`;
-          cv.style.left = `${vw / 2 - POW_ANCHOR.x * pwid}px`;
-          cv.style.top = `${vh / 2 - POW_ANCHOR.y * ph}px`;
-          cv.style.transformOrigin = `${POW_ANCHOR.x * 100}% ${POW_ANCHOR.y * 100}%`;
-          cv.style.transform = `scale(${0.9 + 0.25 * u + smooth(ramp(t, POW_T.white[0], 1)) * 0.5})`;
-          // he comes out of the cloud, and is lost in the whiteout at the end
-          // he is never see-through: he is simply there, inside the cloud, until the whiteout takes him
-          cv.style.opacity = String((t > POW_T.ride[0] - 0.06 ? 1 : 0) * (1 - smooth(ramp(t, POW_T.white[0] + 0.06, POW_T.white[1]))));
-          // the cloud he comes out of: there with the block, thinning once he is through
           // the cloud is thick before he shows, opens as he rides out of it, and stays as haze
           const veil = smooth(ramp(t, 0.02, POW_T.ride[0] - 0.06)) * (1 - 0.45 * smooth(ramp(u, 0.02, 0.3))) * (1 - smooth(ramp(t, POW_T.white[1], 1.04 + POW_T.clear)));
-          POW_VEIL.forEach((v, k) => {
-            const el = powVeil.current[k];
-            if (!el) return;
+          const drawVeil = (k: number) => {
+            const v = POW_VEIL[k];
+            const pic = mistPics[v.img];
+            if (!pic || veil <= 0.003) return;
             const w = v.w * Math.max(vw, 760);
-            el.style.width = `${w}px`;
-            el.style.transform = `translate3d(${vw / 2 + v.x * ph - w / 2}px, ${vh / 2 + v.y * ph - (w * 0.625) / 2}px, 0)`;
-            el.style.opacity = String(Math.min(1, veil * (k === 0 ? 1 : 1.15)));
-          });
+            ctx.globalAlpha = Math.min(1, veil * (k === 0 ? 1 : 1.15));
+            ctx.drawImage(pic, vw / 2 + v.x * ph - w / 2, vh / 2 + v.y * ph - (w * MIST_AR) / 2, w, w * MIST_AR);
+          };
+          drawVeil(0); // the cloud behind him
           // banks of snow-mist burst out of the headline and swell over the whole screen
           const b = ramp(t, POW_T.burst[0], 1.04 + POW_T.clear);
           POW_BURST.forEach((bk2, k) => {
-            const el = powBurst.current[k];
-            if (!el) return;
+            const pic = mistPics[bk2.img];
             const bu = clamp(b * 1.6 - k * 0.05);
-            const w = bk2.w * Math.max(vw, 760) * 0.55;
+            if (!pic || bu <= 0) return;
+            const w = bk2.w * Math.max(vw, 760) * 0.55 * (0.35 + easeOut(bu) * 3.4);
             const far = easeOut(bu) * Math.max(vw, vh) * 0.42;
-            el.style.width = `${w}px`;
-            el.style.transform = `translate3d(${vw / 2 + bk2.dir[0] * far - w / 2}px, ${vh / 2 + bk2.dir[1] * far * 0.7 - (w * 0.625) / 2}px, 0) scale(${0.35 + easeOut(bu) * 3.4})`;
-            el.style.opacity = String(bu > 0 ? Math.min(1, Math.sin(Math.PI * Math.min(1, bu * 1.02)) ** 0.5 * 1.2) : 0);
+            ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * Math.min(1, bu * 1.02)) ** 0.5 * 1.2);
+            ctx.drawImage(pic, vw / 2 + bk2.dir[0] * far - w / 2, vh / 2 + bk2.dir[1] * far * 0.7 - (w * MIST_AR) / 2, w, w * MIST_AR);
           });
+          // Wojtek: the frame's anchor on the middle of the screen, growing a little as he comes
+          // at us. He is never see-through: he is simply there, inside the cloud, until the
+          // whiteout takes him
+          const fi = Math.min(POW_FRAMES - 1, Math.floor(u * POW_FRAMES));
+          const fr = powFrames[fi];
+          const ro = (t > POW_T.ride[0] - 0.06 ? 1 : 0) * (1 - smooth(ramp(t, POW_T.white[0] + 0.06, POW_T.white[1])));
+          if (fr && ro > 0.003) {
+            const S = 0.9 + 0.25 * u + smooth(ramp(t, POW_T.white[0], 1)) * 0.5;
+            const k = (pwid * S) / POW_META.w; // screen pixels per frame pixel
+            const [fx, fy, fw, fh] = POW_META.frames[fi];
+            const ox = vw / 2 - POW_ANCHOR.x * pwid * S + fx * k;
+            const oy = vh / 2 - POW_ANCHOR.y * ph * S + fy * k;
+            // our own mist behind his snow, so the footage sits in the site's weather
+            const halo = (img: string, cx: number, cy: number, w: number, al: number) => {
+              const pic = mistPics[img];
+              if (!pic) return;
+              ctx.globalAlpha = Math.min(1, al * ro);
+              ctx.drawImage(pic, ox + cx * fw * k - (w * fw * k) / 2, oy + cy * fh * k - (w * fw * k * MIST_AR) / 2, w * fw * k, w * fw * k * MIST_AR);
+            };
+            halo('mist-3', 0.42, 0.5, 2.3, 0.8);
+            halo('mist-5', 0.7, 0.62, 1.9, 0.6);
+            ctx.globalAlpha = ro;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(fr, ox, oy, fw * k, fh * k);
+            // and mist over its edges: low across the bottom, and at the side the video ends on
+            halo('mist-1', 0.45, 1.0, 2.0, 0.85);
+            halo('mist-6', 1.02, 0.6, 1.5, 0.7);
+            halo('mist-2', -0.05, 0.75, 1.4, 0.5);
+          }
+          for (let k = 1; k < POW_VEIL.length; k++) drawVeil(k); // mist in front of him
+          ctx.globalAlpha = 1;
         }
         powWhite = reduce ? 0 : white;
         // snow thickens as soon as he is on his way, and storms at the burst
         powSnow = reduce ? 0 : (0.35 * smooth(ramp(t, POW_T.ride[0] - 0.1, POW_T.ride[0] + 0.1)) + 0.65 * smooth(ramp(t, POW_T.burst[0] - 0.1, POW_T.white[1]))) * (1 - smooth(ramp(t, 1.04, 1.04 + POW_T.clear)));
       }
       mist.current!.style.opacity = String(Math.min(1, Math.max(bell(p, 0.605, 0.05) * 1.15, powWhite * 1.05)));
+
+      // ---- "Każdy stok...": Wojtek boardslides along the letters
+      if (TAP_BEAT >= 0 && fxTap.current && tapLine.fs > 0) {
+        const s = ramp(t, TAP_T[0], TAP_T[1]);
+        const on = !reduce && t > TAP_T[0] - 0.01 && s < 1;
+        if (t > TAP_T[0] - 0.08) loadTap();
+        // the frame for this moment: the ollie while he flies in, the slide along the line,
+        // the last frame as he drops off (or the nearest one that has arrived)
+        const SM = SLIDE_META;
+        const last = SM.frames.length - 1;
+        let fi = s < TAP_S[0]
+          ? Math.min(SM.land, Math.floor((s / TAP_S[0]) * (SM.land + 1)))
+          : Math.min(last, SM.land + Math.round(ramp(s, TAP_S[0], TAP_S[1]) * (last - SM.land)));
+        for (let d = 1; !tapFrames[fi] && d <= last; d++) {
+          if (tapFrames[fi - d]) fi -= d;
+          else if (tapFrames[fi + d]) fi += d;
+        }
+        const pic = tapFrames[fi];
+        if (!on || !pic) {
+          if (tapDirty) { fresh(fxTap.current, vw, vh, 1); tapDirty = false; }
+        } else {
+          tapDirty = true;
+          const ctx = fresh(fxTap.current, vw, vh, Math.min(window.devicePixelRatio || 1, 2));
+          const { left: L0, right: L1, fs, top } = tapLine;
+          let inkTop = Infinity;
+          for (let i = 0; i < top.length; i++) if (top[i] < inkTop) inkTop = top[i];
+          const M = SM.frames[fi];
+          // his size: as tall as fits between the top of the screen and the line he rides
+          const H = Math.max(fs * 1.3, Math.min(fs * 2.6, (inkTop - vh * 0.035) * 1.02, vw * 0.7));
+          const K = H / SM.height; // screen px per picture px
+          const half = H * 0.17; // the part of his board that rests on the letters
+          const sx0 = L0 + half * 0.6;
+          const sx1 = L1 - half * 0.6;
+          // where the board rests: the highest letter under it (an average of a few points along
+          // it, so that it bridges the gap between the two words instead of dipping into it)
+          const rest = (x: number) => (restOn(x - half * 0.5, half * 0.5) + restOn(x, half * 0.5) * 2 + restOn(x + half * 0.5, half * 0.5)) / 4;
+          let x: number;
+          let y: number;
+          let tilt = 0;
+          if (s < TAP_S[0]) {
+            // ollie in from beyond the left edge, down onto the first letter
+            const v = easeOut(s / TAP_S[0]);
+            x = mix(-M.w * K * 0.6, sx0, v);
+            y = rest(sx0) - fs * 1.1 * Math.sin(Math.PI * 0.5 * (1 + v)) * (1 - v) - fs * 0.25 * (1 - v);
+          } else if (s < TAP_S[1]) {
+            x = mix(sx0, sx1, (s - TAP_S[0]) / (TAP_S[1] - TAP_S[0]));
+            y = rest(x);
+            tilt = Math.atan2(rest(x + half) - rest(x - half), half * 2) * 0.5; // he leans with the letters a little
+          } else {
+            // off the end: on along the line a little, then falling out of the screen
+            const v = (s - TAP_S[1]) / (1 - TAP_S[1]);
+            x = mix(sx1, vw + M.w * K * 0.6, v);
+            y = rest(sx1) + (vh - rest(sx1) + M.h * K * 0.2) * v * v;
+            tilt = 0.25 * v;
+          }
+          ctx.save();
+          ctx.translate(x, y + H * 0.006); // the board presses into the letters a hair, no gap
+          ctx.rotate(tilt); // (the frames themselves are already turned so that his board lies flat)
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(pic, -M.cx * K, -M.cy * K, M.w * K, M.h * K);
+          ctx.restore();
+        }
+      }
 
       // ---- winter valley
       const q = ramp(p, 0.56, 1);
@@ -588,17 +851,19 @@ export default function App() {
         const Lw = Lh * (9 / 16);
         // where his body should sit on screen: in front of the middle of the W while he rides in,
         // the middle of the W at the top of the jump, then a little left as he drops
-        const ja = clamp(fi / APEX);
-        const sx = mix(narrow ? 0.53 : 0.525, 0.5, smooth(ja)) - (fi > APEX ? (fi - APEX) * 0.006 : 0);
+        // phone: he drifts to the middle as he rides in; wide screens: he rides on the white
+        // snow right of the W and moves to its middle only from just before the takeoff
+        const ja = narrow ? clamp(fi / APEX) : clamp((fi - TAKEOFF + 4) / (APEX - TAKEOFF + 4));
+        const sx = mix(narrow ? 0.53 : RIDE_X, 0.5, smooth(ja)) - (fi > APEX ? (fi - APEX) * 0.006 : 0);
         const cxBlend = mix(CX_AVG, m.cx, 0.35); // keep a bit of the footage's own sway
         // at rest he stands 100px to the right; the offset eases out as he heads for the jump
         const left = sx * vw - cxBlend * Lw + Math.min(100, vw * 0.1) * (1 - smooth(ja)) + (fi === 0 && !narrow ? Math.min(FIRST_WIDE.right, vw * 0.155) : 0);
         // vertical: his board rides along a ground line in the foreground (the footage
         // camera tilts, so we pin the board); in the air the clip's own rise plus a
         // bigger arc carries him clear over the W
-        // wide screens: riding, his board follows the line of the W's base; standing (first frame)
-        // he is on the snow in front of it
-        const groundY = narrow ? vh * 0.9 : top + W_BASE * H + H * (fi === 0 ? FIRST_WIDE.ground : 0.03);
+        // wide screens: standing and riding, his board is on the white snow below the W
+        // (the same line for both, so nothing jumps when he sets off)
+        const groundY = narrow ? vh * 0.9 : top + W_BASE * H + H * FIRST_WIDE.ground;
         const tk = META[Math.max(0, TAKEOFF - 1)];
         let boardY: number;
         let extra = 0;
@@ -609,7 +874,12 @@ export default function App() {
           const air = clamp((fi - TAKEOFF + 1) / ((APEX - TAKEOFF + 1) * 2));
           // the arc starts from a higher ground line now, so it is lower by the same amount: same apex over the W
           // the arc's height depends on where the ground line is, so the apex stays over the W
-          extra = Math.sin(Math.PI * air) * (narrow ? vh * 0.36 : groundY - vh * 0.325) + (air > 0.5 ? 0 : 0);
+          // wide screens: high enough that at the top his board is above the W's peaks
+          // ...but never so high that his head leaves the top of the screen
+          const LhApex = vh * 2.05 * RIDER_WIDE * mix(SECOND_SCALE, 0.64, smooth(clamp((APEX - 1) / (APEX + 1))));
+          const apexBoard = Math.max(top + W_PEAKS * H - vh * JUMP_CLEAR, vh * 0.04 + (META[APEX].by - META[APEX].top) * LhApex);
+          const clearW = groundY - apexBoard + APEX_RISE * Lh;
+          extra = Math.sin(Math.PI * air) * (narrow ? vh * 0.36 : clearW);
           if (air >= 1) extra = -(fi - TAKEOFF - (APEX - TAKEOFF + 1) * 2) * vh * 0.03;
         }
         const topY = boardY - m.by * Lh;
@@ -628,7 +898,7 @@ export default function App() {
         sh.style.transform = `translate(-50%, -50%) scale(${fi < TAKEOFF ? 1 : 1 + air0 * 0.15})`;
 
         // after the top of the jump he falls behind the W
-        rider.style.zIndex = fi > APEX + 1 ? '1' : '3';
+        rider.style.zIndex = fi > APEX ? '1' : '3'; // from the frame after the top his board is already behind the peak
         // gone while he is still hidden behind the peaks
         rider.style.opacity = String(1 - smooth(clamp((fi - (APEX + 4)) / 4)));
 
@@ -652,8 +922,14 @@ export default function App() {
     window.addEventListener('pointermove', onMove, { passive: true });
     raf = requestAnimationFrame(frame);
     return () => {
+      stopGlide();
+      window.removeEventListener('wheel', own);
+      window.removeEventListener('touchmove', own);
+      window.removeEventListener('keydown', ownKey);
       cancelAnimationFrame(raf);
       window.clearTimeout(powTimer);
+      window.clearTimeout(tapTimer);
+      alive = false;
       snow?.stop();
       window.removeEventListener('scroll', readScroll);
       window.removeEventListener('resize', readScroll);
@@ -700,6 +976,7 @@ export default function App() {
   return (
     <>
       <div className="stage" ref={stage}>
+        <div className="ground" ref={ground} style={{ background: `rgb(${MIST.join(',')})` }} />
         <div className="world" ref={world} aria-hidden="true">
           <div className="sky" />
           <div className="layer layer--peaks" ref={(el) => { layerEls.current.peaks = el; }}>
@@ -796,34 +1073,24 @@ export default function App() {
           </section>
         ))}
 
-        {CLOUDS.map((c, i) => (
-          <img key={i} ref={(el) => { cloudEls.current[i] = el; }} className="cloud"
-            src={`./images/${c.img}.webp`} alt="" aria-hidden="true" />
-        ))}
+        {/* the clouds we fly through, drawn in App's scroll loop */}
+        <canvas className="fx fx--clouds" ref={fxClouds} aria-hidden="true" />
         <div className="mist" ref={mist} />
         {/* "Dla kogo?": Wojtek in the powder, the cloud he comes out of, the bursting banks */}
-        <div className="powder" ref={powEl} aria-hidden="true">
-          {POW_VEIL.slice(0, 1).map((v, i) => (
-            <img key={i} ref={(el) => { powVeil.current[i] = el; }} src={`./images/${v.img}.webp`} alt="" />
-          ))}
-          {POW_BURST.map((b, i) => (
-            <img key={i} ref={(el) => { powBurst.current[i] = el; }} src={`./images/${b.img}.webp`} alt="" />
-          ))}
-          <canvas ref={powCanvas} width={820} height={899} />
-          {POW_VEIL.slice(1).map((v, i) => (
-            <img key={i} ref={(el) => { powVeil.current[i + 1] = el; }} src={`./images/${v.img}.webp`} alt="" />
-          ))}
-        </div>
+        <canvas className="fx fx--powder" ref={fxPowder} aria-hidden="true" />
+        <canvas className="fx fx--tap" ref={fxTap} aria-hidden="true" />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
         <div className="booking" ref={bookingEl} id="rezerwacja">
           <Booking />
         </div>
-        <p className="hint" ref={hint} aria-hidden="true">
-          {/* the arrow from Eva's sketch, in the headline colour */}
-          <svg className="arrow" viewBox="0 0 412 466" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" strokeMiterlimit="10">
-            <path d="M206 0V452" />
-            <path d="M6 252l200 200 200-200" />
-          </svg>
+        <p className="hint" ref={hint}>
+          {/* the arrow from Eva's sketch, in the headline colour; a click glides to the next headline */}
+          <button type="button" className="hint__btn" aria-label="Dalej" onClick={() => nextRef.current()}>
+            <svg className="arrow" viewBox="0 0 412 466" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" strokeMiterlimit="10" aria-hidden="true">
+              <path d="M206 0V452" />
+              <path d="M6 252l200 200 200-200" />
+            </svg>
+          </button>
         </p>
       </div>
       <div className="scroll-track" />

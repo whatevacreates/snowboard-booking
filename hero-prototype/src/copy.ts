@@ -12,6 +12,8 @@ export type Beat = {
   onRock?: boolean;
   /** set the title parts side by side on one line (wide screens) */
   oneLine?: boolean;
+  /** Wojtek slides along the first line of this title (App.tsx, TAP_*) */
+  tap?: boolean;
   /** paragraphs, each a list of lines */
   text: string[][];
   cta?: string;
@@ -55,6 +57,7 @@ export const BEATS: Beat[] = [
   },
   {
     where: 'valley',
+    tap: true,
     title: ['Każdy stok może być', 'Twoim snowparkiem'],
     text: [[
       'Każdy jeździ inaczej i inaczej się boi',
