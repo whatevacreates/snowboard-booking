@@ -15,6 +15,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   let raf = 0;
   let last = performance.now();
   let time = 0;
+  let still = false;
 
   const COUNT = 420; // calm snowfall
   const STORM_EXTRA = 520; // added while the storm blows
@@ -82,7 +83,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   };
 
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = still ? 0 : Math.min(0.05, (now - last) / 1000); // frozen while the visitor has paused the motion
     last = now;
     time += dt;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -128,6 +129,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
     setIntensity(v: number) { intensity = v; },
     setTint(v: number) { tint = v; },
     setStorm(v: number) { storm = v; },
+    setStill(v: boolean) { still = v; },
     stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); },
   };
 }

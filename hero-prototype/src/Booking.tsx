@@ -176,7 +176,8 @@ export default function Booking() {
     } catch (err) {
       console.error(err);
       setStatus('error');
-      setError(`Nie udało się wysłać. Spróbuj jeszcze raz${B.contact.email ? ` albo napisz na ${B.contact.email}` : ''}.`);
+      const reach = [B.contact.phone && `zadzwoń: ${B.contact.phone}`, B.contact.email && `napisz: ${B.contact.email}`].filter(Boolean).join(' albo ');
+      setError(`Nie udało się wysłać. Sprawdź internet i spróbuj jeszcze raz${reach ? `, albo ${reach}` : ''}.`);
     }
   };
 
@@ -192,6 +193,10 @@ export default function Booking() {
       {!open && (
         <div className="cal">
           <h2 className="cal__title">Zarezerwuj trening</h2>
+          <p className="cal__facts">
+            {B.options.map((o) => <span key={o.id}><b>{o.name}</b> {o.price} zł / h</span>)}
+            <span>Miejsce i czas przy każdym terminie</span>
+          </p>
           <div className="cal__body">
             <button type="button" className="cal__arrow" onClick={() => shift(-1)} disabled={month <= first} aria-label="Poprzedni miesiąc"><Arrow dir="left" /></button>
             <div className="cal__month" key={key(month)} data-slide={slide}>

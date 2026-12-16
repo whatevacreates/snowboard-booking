@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { hillFn, hillPath, scatter, type Tree } from './pines';
 import { startSnow } from './snow';
 import JUMP_META from './rider11-meta.json';
@@ -208,6 +208,18 @@ export default function App() {
   const beatEls = useRef<(HTMLElement | null)[]>([]);
   const bookingEl = useRef<HTMLDivElement>(null);
   const bookNow = useRef<HTMLAnchorElement>(null);
+  // the visitor can stop the snow and drifting mist (WCAG 2.2.2); remembered between visits
+  const [still, setStill] = useState(() => { try { return localStorage.getItem('still') === '1'; } catch { return false; } });
+  const stillRef = useRef(still);
+  // with the system's reduce-motion setting there is no snow at all, so no pause button either
+  const calmOS = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const snowRef = useRef<ReturnType<typeof startSnow> | null>(null);
+  useEffect(() => {
+    stillRef.current = still;
+    document.documentElement.classList.toggle('is-still', still);
+    snowRef.current?.setStill(still);
+    try { localStorage.setItem('still', still ? '1' : '0'); } catch { /* private mode */ }
+  }, [still]);
   const fxPowder = useRef<HTMLCanvasElement>(null);
   const fxTap = useRef<HTMLCanvasElement>(null);
 
@@ -663,7 +675,7 @@ export default function App() {
           const sc = 0.8 + u * u * 4.2; // vapour swells as it comes at us
           const spread = easeIn(u) * vw * 0.9;
           // each bank also drifts gently on its own, at its own pace
-          const drift = reduce ? 0 : Math.sin((now / (19 + (i % 3) * 7)) * Math.PI + i * 1.7);
+          const drift = reduce || stillRef.current ? 0 : Math.sin((now / (19 + (i % 3) * 7)) * Math.PI + i * 1.7);
           const x = vw / 2 + cl.x * vw * (0.4 + u) + cl.dir[0] * spread + u * vw * 0.3 + drift * vw * 0.018; // pushed by the wind
           const y = vh * 0.5 + cl.y * vh * (0.4 + u) + cl.dir[1] * spread * 0.6 - drift * vh * 0.006;
           const w = cl.w * Math.max(vw, 760) * 0.6 * sc * (1.025 + 0.025 * drift); // on a phone they keep a cloud's size
@@ -918,7 +930,7 @@ export default function App() {
 
     readScroll();
     cur = target;
-    if (!reduce && snowCanvas.current) snow = startSnow(snowCanvas.current);
+    if (!reduce && snowCanvas.current) { snow = startSnow(snowCanvas.current); snow.setStill(stillRef.current); snowRef.current = snow; }
     window.addEventListener('scroll', readScroll, { passive: true });
     window.addEventListener('resize', readScroll);
     window.addEventListener('pointermove', onMove, { passive: true });
@@ -1086,6 +1098,14 @@ export default function App() {
           Zarezerwuj
           <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
         </a>
+        {!calmOS && (
+          <button type="button" className="still-btn" aria-pressed={still} onClick={() => setStill((v) => !v)}
+            aria-label={still ? 'Wznów animację śniegu' : 'Zatrzymaj animację śniegu'} title={still ? 'Wznów animację' : 'Zatrzymaj animację'}>
+            {still
+              ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>}
+          </button>
+        )}
         <div className="booking" ref={bookingEl} id="rezerwacja">
           <Booking />
         </div>
