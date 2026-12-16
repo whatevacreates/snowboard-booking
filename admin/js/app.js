@@ -1,7 +1,7 @@
 // Admin app for Wojtek: add / free-taken / delete slots, read booking requests.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   getFirestore, collection, query, where, orderBy, onSnapshot,
@@ -11,6 +11,7 @@ import { firebaseConfig } from './config.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = 'pl'; // reset e-mails in Polish
 const db = getFirestore(app);
 const $ = (id) => document.getElementById(id);
 
@@ -44,6 +45,7 @@ $('login-form').addEventListener('submit', async (e) => {
   const btn = f.querySelector('button');
   btn.disabled = true;
   $('login-msg').textContent = '';
+  $('login-msg').classList.remove('msg--ok');
   try {
     await signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value);
     f.reset();
@@ -54,6 +56,31 @@ $('login-form').addEventListener('submit', async (e) => {
   }
 });
 $('logout').addEventListener('click', () => signOut(auth));
+
+// Reset password: Firebase e-mails a link to set a new one.
+$('forgot').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const email = $('login-form').email;
+  const msg = $('login-msg');
+  msg.classList.remove('msg--ok');
+  if (!email.value.trim() || !email.checkValidity()) {
+    msg.textContent = 'Wpisz swój e-mail powyżej.';
+    email.focus();
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await sendPasswordResetEmail(auth, email.value.trim());
+    msg.textContent = 'Wysłaliśmy link do zmiany hasła. Sprawdź skrzynkę (i spam).';
+    msg.classList.add('msg--ok');
+  } catch (err) {
+    msg.textContent = err.code === 'auth/too-many-requests'
+      ? 'Za dużo prób. Spróbuj za chwilę.'
+      : 'Nie udało się wysłać linku. Sprawdź e-mail.';
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 // ---------- tabs ----------
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {

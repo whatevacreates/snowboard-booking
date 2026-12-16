@@ -94,6 +94,7 @@ input:focus { border-color: var(--title); outline: none; }
 .btn--ghost { background: #fff; color: var(--title); box-shadow: var(--lift); }
 
 .msg { min-height: 1.2em; font-size: 13px; font-weight: 700; color: var(--error); }
+.msg--ok { color: var(--deep); }
 .link { padding: 8px 0; border: 0; background: none; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* ---- login ---- */
@@ -109,6 +110,8 @@ input:focus { border-color: var(--title); outline: none; }
 @keyframes float { 50% { translate: 0 -6px; } }
 .login__title { margin-top: 10px; font: 400 clamp(64px, 22vw, 96px)/0.9 var(--head); text-transform: uppercase; }
 .login__sub { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+.login__forgot { justify-self: center; align-self: center; color: var(--deep); }
+.login__forgot:disabled { opacity: 0.5; }
 .login .card { width: 100%; margin-top: 22px; text-align: left; }
 
 /* ---- app ---- */
