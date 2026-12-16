@@ -207,6 +207,7 @@ export default function App() {
   const shadowEl = useRef<HTMLDivElement>(null);
   const beatEls = useRef<(HTMLElement | null)[]>([]);
   const bookingEl = useRef<HTMLDivElement>(null);
+  const bookNow = useRef<HTMLAnchorElement>(null);
   const fxPowder = useRef<HTMLCanvasElement>(null);
   const fxTap = useRef<HTMLCanvasElement>(null);
 
@@ -642,6 +643,7 @@ export default function App() {
       be.style.opacity = String(bo);
       be.style.visibility = bo < 0.01 ? 'hidden' : 'visible';
       be.style.pointerEvents = bo > 0.6 ? 'auto' : 'none';
+      bookNow.current?.classList.toggle('is-off', bo > 0.3); // the calendar is in view: no need for the shortcut
       be.style.transform = `translate3d(0, ${reduce ? 0 : (1 - bo) * 40}px, 0)`;
 
       // ---- ground: snow white -> mist
@@ -1080,6 +1082,10 @@ export default function App() {
         <canvas className="fx fx--powder" ref={fxPowder} aria-hidden="true" />
         <canvas className="fx fx--tap" ref={fxTap} aria-hidden="true" />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
+        <a className="book-now" ref={bookNow} href="#rezerwacja" onClick={toBooking}>
+          Zarezerwuj
+          <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
+        </a>
         <div className="booking" ref={bookingEl} id="rezerwacja">
           <Booking />
         </div>

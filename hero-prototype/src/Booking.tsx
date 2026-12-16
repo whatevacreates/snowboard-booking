@@ -196,7 +196,7 @@ export default function Booking() {
             <button type="button" className="cal__arrow" onClick={() => shift(-1)} disabled={month <= first} aria-label="Poprzedni miesiąc"><Arrow dir="left" /></button>
             <div className="cal__month" key={key(month)} data-slide={slide}>
               <strong className="cal__name" aria-live="polite">{MONTHS[month.getMonth()]} {month.getFullYear()}</strong>
-              <div className="cal__grid" role="grid">
+              <div className="cal__grid">
                 {WEEK.map((w) => <span key={w} className="cal__wd">{w}</span>)}
                 {cells.map((d, i) => {
                   if (!d) return <span key={`e${i}`} />;
