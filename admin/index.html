@@ -5,23 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Wojtek – terminy</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#24245A">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Terminy">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/SCHABO-Condensed.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
   <!-- Login -->
   <main id="login-view" class="login" hidden>
-    <h1 class="login__title">Wojtek<br>terminy</h1>
+    <img class="login__w" src="img/w.webp" alt="" width="260" height="285">
+    <h1 class="login__title">Terminy</h1>
+    <p class="login__sub">Panel Wojtka</p>
     <form id="login-form" class="card stack" novalidate>
       <label class="field"><span>E-mail</span>
         <input name="email" type="email" autocomplete="username" required inputmode="email">
@@ -29,7 +29,9 @@
       <label class="field"><span>Hasło</span>
         <input name="password" type="password" autocomplete="current-password" required>
       </label>
-      <button class="btn btn--block" type="submit">Zaloguj</button>
+      <button class="btn btn--block" type="submit">Zaloguj
+        <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10"/></svg>
+      </button>
       <p class="msg" id="login-msg" role="status"></p>
     </form>
   </main>
@@ -37,7 +39,8 @@
   <!-- App -->
   <div id="app-view" hidden>
     <header class="top">
-      <p class="top__title">Wojtek – terminy</p>
+      <img class="top__w" src="img/w.webp" alt="" width="34" height="37">
+      <p class="top__title">Terminy</p>
       <button class="link" id="logout" type="button">Wyloguj</button>
     </header>
 
@@ -47,9 +50,12 @@
     </nav>
 
     <main class="panel" id="panel-slots">
-      <button class="btn btn--block" id="add-toggle" type="button">+ Dodaj termin</button>
+      <button class="btn btn--block" id="add-toggle" type="button">Dodaj termin
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+      </button>
 
       <form id="slot-form" class="card stack" hidden novalidate>
+        <h2 class="card__title">Nowy termin</h2>
         <div class="row">
           <label class="field"><span>Dzień</span><input name="date" type="date" required></label>
           <label class="field field--small"><span>Ile godzin</span><input name="hours" type="number" min="0.5" max="12" step="0.5" value="2" inputmode="decimal" required></label>
@@ -58,8 +64,8 @@
           <input name="place" list="places" required maxlength="80" placeholder="np. Czarna Góra" autocomplete="off">
           <datalist id="places"></datalist>
         </label>
-        <label class="field"><span>Godzina <em>(opcjonalnie)</em></span><input name="time" type="time"></label>
-        <label class="field"><span>Notatka <em>(opcjonalnie)</em></span><input name="note" maxlength="200" placeholder="np. park, freestyle"></label>
+        <label class="field"><span>Godzina <small>(opcjonalnie)</small></span><input name="time" type="time"></label>
+        <label class="field"><span>Notatka <small>(opcjonalnie)</small></span><input name="note" maxlength="200" placeholder="np. park, freestyle"></label>
         <div class="row">
           <button class="btn btn--ghost" type="button" id="add-cancel">Anuluj</button>
           <button class="btn" type="submit">Zapisz</button>

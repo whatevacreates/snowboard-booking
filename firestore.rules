@@ -5,7 +5,7 @@ service cloud.firestore {
     // Firebase Auth UIDs allowed to manage slots and read requests.
     // Eva now; add Wojtek's UID here later.
     function isAdmin() {
-      return request.auth != null && request.auth.uid in ['ADMIN_UID'];
+      return request.auth != null && request.auth.uid in ['oi4QCwIoQhSHYtSW2Ea1Q9FpIXb2'];
     }
 
     function str(v, max) { return v is string && v.size() <= max; }
