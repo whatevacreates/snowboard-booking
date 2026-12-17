@@ -1145,12 +1145,12 @@ export default function App() {
           It keeps the text's own colour. */}
       <svg className="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <filter id="ink" x="-3%" y="-3%" width="106%" height="106%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="soft" />
           <feComponentTransfer in="soft" result="round">
-            <feFuncA type="table" tableValues="0 0.02 0.52 0.98 1" />
+            <feFuncA type="table" tableValues="0 0.1 0.68 1 1" />
           </feComponentTransfer>
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="7" result="grain" />
-          <feDisplacementMap in="round" in2="grain" scale="1.1" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="round" in2="grain" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
       <div className="stage" ref={stage}>

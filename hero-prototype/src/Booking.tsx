@@ -175,11 +175,14 @@ export default function Booking() {
       {!open && (
         <div className="cal">
           <h2 className="cal__title"><span>Terminy</span> <span>Wojtka</span></h2>
-          <p className="cal__facts">
-            <span className="label">Trening 2 godziny</span>
-            <span>Solo {B.options[0].prices[2]} zł · Duo {B.options[1].prices[2]} zł · grupy do 6 osób</span>
-          </p>
-          <p className="cal__lead">Wojtek wpisuje, gdzie i kiedy jeździ. Wybierz termin i napisz do niego.</p>
+          {/* the facts as labels, like the ones printed on a can: 2 h, the two prices, the group size */}
+          <ul className="cal__facts">
+            <li>Trening 2 h</li>
+            <li>Solo {B.options[0].prices[2]} zł</li>
+            <li>Duo {B.options[1].prices[2]} zł</li>
+            <li>Grupy do 6 osób</li>
+          </ul>
+          <p className="cal__lead">Wojtek wpisuje, gdzie i kiedy jeździ.<br />Wybierz termin i napisz do niego.</p>
           {!loaded && <p className="dates__empty">Ładuję terminy…</p>}
           {loaded && upcoming.length === 0 && <p className="dates__empty">Wojtek nie dodał jeszcze terminów.</p>}
           {upcoming.length > 0 && (
@@ -196,7 +199,10 @@ export default function Booking() {
                         <strong>{DAYS[d.getDay()]}{'\u00a0· '}{s.place}</strong>
                         <span>{s.time || 'godz. do ustalenia'}{'\u00a0· '}{hoursLabel(s.hours).replace(' ', '\u00a0')}{s.note ? `\u00a0· ${s.note}` : ''}</span>
                       </span>
-                      <span className="date__go">{s.taken ? 'Zajęte' : 'Napisz'}</span>
+                      <span className="date__go">
+                        {s.taken ? 'Zajęte' : 'Napisz'}
+                        {!s.taken && <svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 12h38M30 3l10 9-10 9" /></svg>}
+                      </span>
                     </button>
                   </li>
                 );
