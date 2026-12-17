@@ -1,6 +1,8 @@
 """Wojtek's boardslide for the site, from the tracked mattes: each frame turned so his board lies
 flat, brought to one size, cropped. From the moment he is on the rail, his whole board (cut from
 frame 95, the one frame where all of it shows) is laid under his boots, along the line they stand on.
+Reads full/NNN.jpg (the clip's frames), mask2/NNN.png (him and his board), maskr/NNN.png (him
+alone) and maskb/NNN.png (his board alone), made by slide_sam2.py and slide_vitmatte.py.
 -> web/s-NN.webp + web/meta.json (w, h, contact x/y of each file; air = not yet on the rail)"""
 import cv2, numpy as np, json, os, sys
 from PIL import Image
@@ -14,17 +16,19 @@ def load(i):
     if n > 2:
         big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])); keep = (lb == big).astype(np.uint8)
         a *= cv2.dilate(keep, np.ones((9, 9), np.uint8))
-    return f, a
-def line(a):
+    # the same matte without his board (maskr): on the rail the board is the laid one alone
+    ar = np.clip((cv2.imread(f'maskr/{i:03d}.png', 0).astype(np.float32) / 255 - 0.3) / 0.45, 0, 1) * (a > 0)
+    return f, a, ar
+def line(a, ar):
     b = a > 0.5; ys, xs = np.where(b); bh = ys.max() - ys.min(); s = bh / 1100
     cols = {x: np.where(b[:, x])[0].max() for x in range(xs.min(), xs.max() + 1) if b[:, x].any()}
     X = np.array([x for x, y in cols.items() if y > ys.max() - 0.13 * bh]); Y = np.array([cols[x] for x in X])
     k, c = np.polyfit(X, Y, 1); r = Y - (k * X + c); sel = np.abs(r) <= np.percentile(np.abs(r), 75) + 1; k, c = np.polyfit(X[sel], Y[sel], 1)
     # his feet: where he is still there a boot's height above that line
     yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]; pe = (yy - (k * xx + c)) / np.hypot(1, k)
-    fx = np.where((b & (np.abs(pe + 80 * s) < 6 * s)).any(0))[0]   # (above the board and the bindings)
+    fx = np.where(((ar > 0.5) & (np.abs(pe + 80 * s) < 6 * s)).any(0))[0]   # (above the board and the bindings; on him alone: the board's tail curls up that high)
     return k, c, s, float(fx.min()), float(fx.max()), float(np.sqrt(b.sum()))
-D = {i: load(i) for i in FR}; L = {i: line(D[i][1]) for i in FR}
+D = {i: load(i) for i in FR}; L = {i: line(D[i][1], D[i][2]) for i in FR}
 sm = lambda v, w=5: np.convolve(np.pad(v, w // 2, mode='edge'), np.ones(w) / w, mode='valid')
 slide = [i for i in FR if i >= LAND]; air = [i for i in FR if i < LAND]
 ang = {i: float(np.degrees(np.arctan(L[i][0]))) for i in FR}
@@ -32,18 +36,20 @@ sa = sm(np.array([ang[i] for i in slide])); fwv = sm(np.array([L[i][4] - L[i][3]
 size = sm(np.array([L[i][5] for i in FR]), 5); size = dict(zip(FR, size))
 A = dict(zip(slide, sa)); FW = dict(zip(slide, fwv))
 # the board, from the landing frame: everything of him within a board's thickness of its underside
-f95, a95 = D[LAND]; k, c, s95, xl, xr, _ = L[LAND]; yy, xx = np.mgrid[0:1920, 0:1080]; pe = (yy - (k * xx + c)) / np.hypot(1, k)
-ba = a95 * np.clip((pe + 60 * s95) / (8 * s95), 0, 1); prop = np.dstack([f95, ba * 255])
+f95, a95, _ = D[LAND]; k, c, s95, xl, xr, _ = L[LAND]; yy, xx = np.mgrid[0:1920, 0:1080]; pe = (yy - (k * xx + c)) / np.hypot(1, k)
+# (and all of the board's own mask, maskb: its tail curls up out of that band)
+ba = a95 * np.maximum(np.clip((pe + 60 * s95) / (8 * s95), 0, 1), cv2.imread(f'maskb/{LAND:03d}.png', 0).astype(np.float32) / 255); prop = np.dstack([f95, ba * 255])
 m95 = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c]) + np.array([k, -1]) / np.hypot(1, k) * 16 * s95  # on its top face, between his boots
 meta = []; CAN = 1500
 for n, i in enumerate(FR):
-    f, a = D[i]; k, c, s, xl, xr, _ = L[i]; rgba = np.dstack([f, a * 255])
+    f, a, ar = D[i]; k, c, s, xl, xr, _ = L[i]; rgba = np.dstack([f, (ar if i > LAND else a) * 255])
     if i != LAND:
         fwi = FW[i] if i in FW else xr - xl; ai = A[i] if i in A else ang[i]
-        q = fwi / (L[LAND][4] - L[LAND][3]); th = np.radians(ai - ang[LAND]); mi = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c])
+        q = size[i] / size[LAND]   # the board keeps its length against him (by the width of his stance it shrank as he turned, and its tail went under his boot)
+        th = np.radians(ai - ang[LAND]); mi = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c])
         R = q * np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]]); T = mi - R @ m95
         pw = cv2.warpAffine(prop, np.hstack([R, T[:, None]]).astype(np.float32), (1080, 1920), flags=cv2.INTER_LINEAR)
-        pa = pw[..., 3:] / 255; ra = rgba[..., 3:] / 255; oa = ra + pa * (1 - ra)
+        pa = pw[..., 3:] / 255 * (i > LAND); ra = rgba[..., 3:] / 255; oa = ra + pa * (1 - ra)   # (in the air his own board shows whole: nothing laid)
         rgb = (rgba[..., :3] * ra + pw[..., :3] * pa * (1 - ra)) / np.maximum(oa, 1e-4); rgba = np.dstack([rgb, oa * 255])
         con = mi + np.array([-k, 1]) / np.hypot(1, k) * 16 * s95 * q   # the underside of the laid board
         rot = A[i] if i in A else ang[LAND] * (n / max(1, len(air)))   # in the air he turns into the angle he lands at

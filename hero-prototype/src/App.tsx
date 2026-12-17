@@ -98,13 +98,14 @@ const COPY_OFF = (JUMP[1] * (APEX + 3)) / (JUMP_FRAMES - 1);
 // along the top of the last line ("Twoim snowparkiem": flat, no dot of Ż or accent of Ć in his
 // way) and drops off its end. He moves as he does in his own footage: 17 frames of IMG_7267
 // (0.55 s: the ollie, the landing on the rail, the slide), played with the scroll.
-// The frames are cut and prepared by tools/slide_track.py and tools/slide_frames.py: each is
+// The frames are cut and prepared by tools/slide_sam2.py, slide_vitmatte.py and slide_frames.py: each is
 // turned so that his board lies flat and brought to one size. slide-meta.json: for each file its
 // size and the point under the middle of his board (cx, cy); land = the first frame on the rail;
 // height = his height in that frame, the measure for his size on screen
 const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
+const TAP_SIZE = { wide: 0.5, phone: 0.65 }; // his size, as a part of the tallest he could be above the line he rides (on a phone half would leave him 60 px tall)
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
 const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
@@ -790,7 +791,7 @@ export default function App() {
           for (let i = 0; i < top.length; i++) if (top[i] < inkTop) inkTop = top[i];
           const M = SM.frames[fi];
           // his size: as tall as fits between the top of the screen and the line he rides
-          const H = Math.max(fs * 1.3, Math.min(fs * 2.6, (inkTop - vh * 0.035) * 1.02, vw * 0.7));
+          const H = (vw < 700 ? TAP_SIZE.phone : TAP_SIZE.wide) * Math.max(fs * 1.3, Math.min(fs * 2.6, (inkTop - vh * 0.035) * 1.02, vw * 0.7));
           const K = H / SM.height; // screen px per picture px
           const half = H * 0.17; // the part of his board that rests on the letters
           const sx0 = L0 + half * 0.6;
