@@ -10,15 +10,29 @@ export const BOOKING = {
   // TODO: real contact details
   contact: { email: '', phone: '', instagram: '' },
 
-  // Web3Forms access key (free). Empty -> requests only land in the admin app (/admin/).
-  // Filled -> every request is also emailed to Wojtek.
-  web3formsKey: '',
+  // E-mails through EmailJS (free: 200 e-mails a month = about 100 messages, each sends two).
+  // Empty -> messages only land in the admin app (/admin/).
+  // Filled -> each message is e-mailed to Wojtek AND a copy goes to the person who wrote it.
+  // Setup and the two template texts: hero-prototype/EMAILS.md
+  emailjs: {
+    publicKey: '',       // Account > General > Public Key
+    serviceId: '',       // Email Services > the Gmail service, e.g. 'service_xxxxxxx'
+    toWojtek: '',        // template id of "Nowa wiadomość ze strony" (sent to Wojtek)
+    toSender: '',        // template id of "Kopia Twojej wiadomości" (sent to the visitor)
+  },
 
-  // price per hour; a slot's price = price x the slot's hours (Wojtek sets the hours per slot)
+  // Wojtek's price list (Instagram, 8 Dec 2026): total price by group size and length in hours.
+  // A slot of another length (e.g. 1.5 h) shows "wycena u Wojtka".
   options: [
-    { id: 'solo', name: 'Solo', people: '1 osoba', price: 300 },
-    { id: 'duo', name: 'Duo', people: '2 osoby na podobnym poziomie', price: 450 },
-  ],
+    { id: '1', name: 'Solo', people: '1 osoba', count: 1, prices: { 1: 300, 2: 550, 3: 750 } },
+    { id: '2', name: 'Duo', people: '2 osoby', count: 2, prices: { 1: 400, 2: 750, 3: 1050 } },
+    { id: '3', name: 'Ekipa', people: '3 osoby', count: 3, prices: { 1: 480, 2: 900, 3: 1250 } },
+    { id: '4', name: 'Ekipa', people: '4 osoby', count: 4, prices: { 1: 560, 2: 1050, 3: 1450 } },
+    { id: '5', name: 'Ekipa', people: '5–6 osób', count: 6, prices: { 1: 700, 2: 1300, 3: 1800 } },
+  ] as { id: string; name: string; people: string; count: number; prices: Record<number, number> }[],
+
+  // several sessions in one go: not a single slot, so it is asked for in the message
+  pack: 'Progress Pack: 3 sesje po 2 h, plan rozwoju i analiza nagrań wideo – 1450 zł. Napisz o nim w wiadomości.',
 
   // The dates, places and lengths are NOT here: Wojtek adds his own slots in the
   // admin app and they load live from Firebase (see firebase.ts).
@@ -28,7 +42,7 @@ export const BOOKING = {
 export const FACTS = [
   { label: 'Gdzie', value: 'Tam, gdzie akurat trenuje Wojtek. Miejsce widzisz przy każdym terminie.' },
   { label: 'Czas', value: 'Tyle, ile podaje termin, zwykle 1–2 godziny.' },
-  { label: 'Cena', value: '300 zł za godzinę solo, 450 zł za godzinę we dwoje.' },
+  { label: 'Cena', value: '2 godziny: 550 zł solo, 750 zł we dwoje, grupy do 6 osób.' },
   { label: 'W cenie', value: 'Trening, analiza wideo Twojej jazdy i lista ćwiczeń na kolejne wyjazdy.' },
 ];
 

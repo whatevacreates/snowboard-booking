@@ -65,7 +65,7 @@ const RIDE_X = 0.655;
 // the first frame (portrait) on wide screens: its size next to the riding frames, how far
 // further right it stands (px, capped by width) and how far below the W's base its board
 // rests (share of the W's height): big, in front of the W and the headline
-const FIRST_WIDE = { size: 1.14, right: 0, ground: 0.17 };
+const FIRST_WIDE = { size: 1.026, right: 0, ground: 0.3 }; // size: 1.14, then 10% smaller
 // wide screens, first screen: the W's shadow lies this far down the W box (share of the W's
 // height), so the W floats well above it
 const SHADOW_AT = 1.02;
@@ -209,6 +209,7 @@ export default function App() {
   const beatEls = useRef<(HTMLElement | null)[]>([]);
   const bookingEl = useRef<HTMLDivElement>(null);
   const bookNow = useRef<HTMLAnchorElement>(null);
+  const stillBtn = useRef<HTMLButtonElement>(null);
   // the visitor can stop the snow and drifting mist (WCAG 2.2.2); remembered between visits
   const [still, setStill] = useState(() => { try { return localStorage.getItem('still') === '1'; } catch { return false; } });
   const stillRef = useRef(still);
@@ -261,6 +262,7 @@ export default function App() {
     let raf = 0;
     let wKey = ''; // what the W canvas shows now
     let layKey = ''; // window size the text layout was measured for
+    let vOff = 0; // wide screens: moves the whole group (W, text, arrow) so it is centred top to bottom
     let lay = { cx: 0, cy: 0, ix: 0, iy: 0 };
     let fontsReady = 0;
     document.fonts?.ready.then(() => { fontsReady = 1; });
@@ -378,12 +380,14 @@ export default function App() {
       const y0 = window.scrollY;
       const y1 = Math.min(max, t1 * max * HERO_SHARE);
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, y1); return; }
-      // long enough to see what happens on the way (the jump, the powder), never sluggish
-      const dur = clamp(Math.abs(y1 - y0) / Math.max(1, max * HERO_SHARE) * 4.2, 0.9, 3.2) * 1000;
+      // slow enough to watch what happens on the way (his jump, the powder)
+      const dur = clamp(Math.abs(y1 - y0) / Math.max(1, max * HERO_SHARE) * 7.5, 1.4, 5.5) * 1000;
       const start = performance.now();
       const step = (now: number) => {
         const k = clamp((now - start) / dur);
-        const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+        // a soft ease in and out (sine): its fastest moment is half as fast as the old cubic one,
+        // so the jump in the middle of the glide does not flash past
+        const e = 0.5 - Math.cos(Math.PI * k) / 2;
         window.scrollTo(0, mix(y0, y1, e));
         glide = k < 1 ? requestAnimationFrame(step) : 0;
       };
@@ -435,14 +439,15 @@ export default function App() {
       };
       let Hw = vh * 0.5;
       for (let k = 0; k < 4; k++) Hw = (vh - fitW(Hw).rest) / (W_BASE - W_PEAKS);
-      const H = narrow
+      const W_GROW = 0.945; // the W's size against the layout it was drawn for (5% up, then 10% down); the type keeps its size
+      const H = W_GROW * (narrow
         ? Math.min(vh * 0.45, (vw * 0.774 * IMG_H) / IMG_W)
-        : Math.min((vw * 0.42 * IMG_H) / IMG_W, vh * 0.6); // the W big, with room around the whole group
+        : Math.min((vw * 0.42 * IMG_H) / IMG_W, vh * 0.6)); // the W big, with room around the whole group
       const fitted = fitW(H);
       // if the W was capped, the spare height goes to the two margins equally
       const marginTop = GRID.margin * u + Math.max(0, vh - fitted.rest - H * (W_BASE - W_PEAKS)) / 2;
       const W = (H * IMG_W) / IMG_H;
-      const left = (vw - W) / 2;
+      const left = (vw - W) / 2; // the W is always in the horizontal middle
       const W_DROP = 20; // phone: px the W sits lower than the sketch position; the headline stays put
       const top = narrow
         ? vh * 0.52 - H / 2 + W_DROP
@@ -450,7 +455,8 @@ export default function App() {
             // the group (W, its shadow, the text, the arrow) sits in the middle of the screen
             // with the same white space above and below it
             const group = (SHADOW_AT - W_PEAKS) * H + 2 * GRID.small * u + 3.27 * fitted.ifs + arrowH;
-            return (vh - group) / 2 - W_PEAKS * H;
+            // + the correction measured from the real layout (text and arrow), see below
+            return (vh - group) / 2 - W_PEAKS * H + vOff;
           })();
       const z = ramp(p, 0, 0.62);
       const s = Math.exp(Math.log(MAX_ZOOM) * (easeIn(z) * 0.65 + smooth(z) * 0.35));
@@ -491,7 +497,9 @@ export default function App() {
         wcv.style.visibility = 'visible';
         wcv.style.opacity = String(wOpacity);
         const dx = (left + tx + WPAD) * dpr;
-        const dy = (top + ty + WPAD) * dpr;
+        // the W picture alone stands 25px lower on the first screen (its shadow, the text and
+        // Wojtek stay put); the offset fades out as the zoom starts
+        const dy = (top + ty + WPAD + 25 * (1 - z)) * dpr;
         const k = `${dx.toFixed(1)},${dy.toFixed(1)},${(W * s).toFixed(1)},${cw}`;
         const wsrc = wPic ?? (img.complete && img.naturalWidth ? img : undefined);
         if (k !== wKey && wsrc) {
@@ -513,7 +521,7 @@ export default function App() {
       wsh.style.top = '0';
       wsh.style.transform = `translate3d(${left + tx}px, ${top + ty}px, 0) scale(${s})`;
       wsh.style.visibility = p < 0.46 ? 'visible' : 'hidden';
-      wsh.style.opacity = String(1 - smooth(ramp(p, 0.3, 0.45)));
+      wsh.style.opacity = String(0.7 * (1 - smooth(ramp(p, 0.3, 0.45)))); // 30% lighter than drawn
 
       // ---- headline lives in the same plane: it grows with the zoom and flies off
       const c = copy.current!;
@@ -526,26 +534,61 @@ export default function App() {
       const relayout = layNow !== layKey;
       if (relayout) {
         layKey = layNow;
-        stage.current!.style.setProperty('--h', `${H / 0.9}px`);
-        c.style.setProperty('--h', `${H / 0.9}px`); // the type keeps its size from before the W was made 10% smaller
+        stage.current!.style.setProperty('--h', `${H / W_GROW / 0.9}px`);
+        c.style.setProperty('--h', `${H / W_GROW / 0.9}px`); // the type keeps its size from before the W was made 10% smaller
+        const h1 = c.querySelector('h1');
         if (narrow) {
           // phone: the headline in the middle of the screen, the text just above the arrow
+          if (h1) h1.style.marginLeft = '';
+          it.style.fontSize = '';
           c.style.top = `${vh / 2 - c.offsetHeight / 2}px`;
           hint.current!.style.top = '';
           hint.current!.style.bottom = '';
           it.style.top = `${Math.max(vh / 2 + c.offsetHeight / 2, top + W_BASE * H + H * 0.06) + vw * 0.05}px`;
         } else {
-          // the headline runs across the middle of the W, in front of it; the text's first
-          // cap line is one small gap below the W's shadow, the arrow one small gap below the text
+          // the headline block starts left of the W (a quarter of the W's width out) and runs
+          // across its left half; the text sits right under it on the same left edge, and the
+          // arrow one small gap below the text
+          if (h1) h1.style.marginLeft = `${Math.max(vw * 0.04, left - W * 0.23) - c.offsetLeft}px`;
           c.style.top = `${top + ((W_PEAKS + W_BASE) / 2) * H - c.offsetHeight / 2}px`;
-          const below = top + SHADOW_AT * H;
+          // the text is sized so its longest line is as wide as the headline block (never under 16px)
+          it.style.fontSize = '';
+          if (h1) {
+            const was = it.style.width;
+            it.style.width = 'max-content';
+            it.style.paddingLeft = '0px';
+            const natural = it.offsetWidth;
+            it.style.width = was;
+            const base = parseFloat(getComputedStyle(it).fontSize);
+            if (natural > 0) it.style.fontSize = `${Math.max(16, Math.min(22, (base * h1.offsetWidth * 0.8) / natural))}px`;
+          }
           const ifsNow = parseFloat(getComputedStyle(it).fontSize);
-          const textTop = below + GRID.small * u; // where the caps of the first line start
-          it.style.top = `${textTop - 0.22 * ifsNow}px`;
+          const hfs = h1 ? parseFloat(getComputedStyle(h1).fontSize) : ifsNow * 4;
+          // the text's first caps sit just below the W's base; the headline stands a short gap
+          // above them, so it rests on the lower part of the W and the two read as one block
+          const textTop = top + W_BASE * H + GRID.small * u;
+          c.style.top = `${textTop - hfs * 0.3 - c.offsetHeight}px`;
+          // the text box starts half a line gap and the font's ascent above the caps
+          const ilh = parseFloat(getComputedStyle(it).lineHeight) / ifsNow || 1.19;
+          it.style.top = `${textTop - ((ilh - 1) / 2 + 0.125) * ifsNow}px`;
+          const iLines = Math.max(1, Math.round(it.offsetHeight / (ilh * ifsNow)));
+          // SCROLL and the arrow sit at the bottom, on one line with the snow ring (CSS, .hint)
           const hn = hint.current!;
-          hn.style.bottom = 'auto';
-          hn.style.top = `${textTop + 3.27 * ifsNow + GRID.small * u}px`;
+          hn.style.top = '';
+          hn.style.bottom = '';
+          // the W, headline and text keep the place they had when the arrow still stood under
+          // the text (2.5 grid units below it): the group is centred as if it were there.
+          // Measure, move, and lay out once more (this settles in one step)
+          const groupTop = top + W_PEAKS * H;
+          const groupBottom = textTop + ((iLines - 1) * ilh + 0.89) * ifsNow + 2.5 * GRID.small * u + hn.offsetHeight;
+          const want = (vh - (groupBottom - groupTop)) / 2;
+          if (Math.abs(want - groupTop) > 1) {
+            vOff += want - groupTop;
+            layKey = '';
+          }
         }
+        // the text below lines up with the headline's left edge (both boxes are the same width)
+        it.style.paddingLeft = h1 ? `${h1.offsetLeft}px` : '';
         lay = {
           cx: c.offsetLeft + c.offsetWidth / 2,
           cy: c.offsetTop + c.offsetHeight / 2,
@@ -656,7 +699,8 @@ export default function App() {
       be.style.opacity = String(bo);
       be.style.visibility = bo < 0.01 ? 'hidden' : 'visible';
       be.style.pointerEvents = bo > 0.6 ? 'auto' : 'none';
-      bookNow.current?.classList.toggle('is-off', bo > 0.3); // the calendar is in view: no need for the shortcut
+      bookNow.current?.classList.toggle('is-off', bo > 0.3);
+      stillBtn.current?.classList.toggle('is-off', bo > 0.3); // keeps clear of the form // the calendar is in view: no need for the shortcut
       be.style.transform = `translate3d(0, ${reduce ? 0 : (1 - bo) * 40}px, 0)`;
 
       // ---- ground: snow white -> mist
@@ -861,7 +905,7 @@ export default function App() {
         const m = META[fi];
         // he gets smaller as we zoom in: riding away from us into the W
         // frame 0 is the portrait at full size; the riding frames start smaller (SECOND_SCALE)
-        const shrink = fi === 0 ? (narrow ? 1 : FIRST_WIDE.size) : mix(SECOND_SCALE, 0.64, smooth(clamp((fi - 1) / (APEX + 1))));
+        const shrink = fi === 0 ? (narrow ? 0.9 : FIRST_WIDE.size) : mix(SECOND_SCALE, 0.64, smooth(clamp((fi - 1) / (APEX + 1))));
         const Lh = vh * (narrow ? 1.55 : 2.05 * RIDER_WIDE) * shrink;
         const Lw = Lh * (9 / 16);
         // where his body should sit on screen: in front of the middle of the W while he rides in,
@@ -872,7 +916,8 @@ export default function App() {
         const sx = mix(narrow ? 0.53 : RIDE_X, 0.5, smooth(ja)) - (fi > APEX ? (fi - APEX) * 0.006 : 0);
         const cxBlend = mix(CX_AVG, m.cx, 0.35); // keep a bit of the footage's own sway
         // at rest he stands 100px to the right; the offset eases out as he heads for the jump
-        const left = sx * vw - cxBlend * Lw + Math.min(100, vw * 0.1) * (1 - smooth(ja)) + (fi === 0 && !narrow ? Math.min(FIRST_WIDE.right, vw * 0.155) : 0);
+        // (- 60: at rest he stands 60px further left; the offset eases out with the rest as he sets off)
+        const left = sx * vw - cxBlend * Lw + (Math.min(100, vw * 0.1) - 60) * (1 - smooth(ja)) + (fi === 0 && !narrow ? Math.min(FIRST_WIDE.right, vw * 0.155) : 0);
         // vertical: his board rides along a ground line in the foreground (the footage
         // camera tilts, so we pin the board); in the air the clip's own rise plus a
         // bigger arc carries him clear over the W
@@ -990,6 +1035,20 @@ export default function App() {
 
   return (
     <>
+      {/* "ink": the soft, printed edge of every Schabo headline (styles.css, .ink-type).
+          The letters are blurred a little and their edge sharpened again, which rounds the
+          corners like ink on paper; a faint wobble keeps the outline from looking digital.
+          It keeps the text's own colour. */}
+      <svg className="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="ink" x="-3%" y="-3%" width="106%" height="106%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft" />
+          <feComponentTransfer in="soft" result="round">
+            <feFuncA type="table" tableValues="0 0.02 0.52 0.98 1" />
+          </feComponentTransfer>
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="7" result="grain" />
+          <feDisplacementMap in="round" in2="grain" scale="1.1" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <div className="stage" ref={stage}>
         <div className="ground" ref={ground} style={{ background: `rgb(${MIST.join(',')})` }} />
         <div className="world" ref={world} aria-hidden="true">
@@ -1100,11 +1159,29 @@ export default function App() {
           <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
         </a>
         {!calmOS && (
-          <button type="button" className="still-btn" aria-pressed={still} onClick={() => setStill((v) => !v)}
-            aria-label={still ? 'Wznów animację śniegu' : 'Zatrzymaj animację śniegu'} title={still ? 'Wznów animację' : 'Zatrzymaj animację'}>
-            {still
-              ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>}
+          // SNOW OFF / SNOW ON: the words run round a slowly turning circle, a snowflake in the middle
+          <button type="button" className="snow-toggle" ref={stillBtn} aria-pressed={still} onClick={() => setStill((v) => !v)}
+            aria-label={still ? 'Włącz padający śnieg' : 'Zatrzymaj padający śnieg'}>
+            <svg className="snow-toggle__ring" viewBox="0 0 100 100" aria-hidden="true">
+              <defs><path id="snow-ring" d="M50 50m-31.45 0a31.45 31.45 0 1 1 62.9 0a31.45 31.45 0 1 1-62.9 0" /></defs>
+              {/* the label style at its true 12px (see .snow-toggle__ring text). The circle is as long
+                  as "SNOW OFF · SNOW OFF · " set normally (197.6), so that text keeps the label's own
+                  spacing; the shorter "SNOW ON" opens up only a hair to close the circle */}
+              <text><textPath href="#snow-ring" textLength="197.6" lengthAdjust="spacing">
+                {still ? 'SNOW ON · SNOW ON · ' : 'SNOW OFF · SNOW OFF · '}
+              </textPath></text>
+            </svg>
+            <svg className="snow-toggle__icon" viewBox="-12 -12 24 24" aria-hidden="true">
+              {/* a six-armed crystal: one arm (stem, two pairs of branches, a small diamond tip) turned six times */}
+              {[0, 60, 120, 180, 240, 300].map((r) => (
+                <g key={r} transform={`rotate(${r})`}>
+                  <path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4" />
+                  <path className="snow-toggle__tip" d="M0-9.4l.75.95-.75.95-.75-.95z" />
+                </g>
+              ))}
+              <path className="snow-toggle__core" d="M0-2.2l1.9 1.1v2.2L0 2.2l-1.9-1.1v-2.2z" />
+              {still && <path className="snow-toggle__slash" d="M-9-9 9 9" />}
+            </svg>
           </button>
         )}
         <div className="booking" ref={bookingEl} id="rezerwacja">
@@ -1113,6 +1190,7 @@ export default function App() {
         <p className="hint" ref={hint}>
           {/* the arrow from Eva's sketch, in the headline colour; a click glides to the next headline */}
           <button type="button" className="hint__btn" aria-label="Dalej" onClick={() => nextRef.current()}>
+            <span className="hint__label" aria-hidden="true">Scroll</span>
             <svg className="arrow" viewBox="0 0 412 466" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" strokeMiterlimit="10" aria-hidden="true">
               <path d="M206 0V452" />
               <path d="M6 252l200 200 200-200" />

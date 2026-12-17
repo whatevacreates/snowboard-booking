@@ -1,6 +1,5 @@
 /* Additions for Wojtek's own slots (Booking.tsx). Kept apart from styles.css. */
-.cal__note { margin: 14px 0 0; text-align: center; font-weight: 700; }
+.cal__note { margin: 14px 0 0; text-align: left; }
 .cal__note .bk__back { margin-top: 0; }
-.cal__day[data-full] { text-decoration: line-through; opacity: 0.45; }
 .chips button:disabled { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
-.slot__note { margin: 8px 0 0; font-size: 13px; opacity: 0.85; }
+.slot__note { margin: 8px 0 0; font-size: var(--t-small); line-height: var(--lh-ui); opacity: 0.85; }

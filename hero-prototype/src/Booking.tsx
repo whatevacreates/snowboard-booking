@@ -5,23 +5,19 @@ import { db, type Slot } from './firebase';
 import './booking-slots.css';
 
 /*
-  The booking panel at the end of the scroll. Landing on the snow you see only the
-  title and one month: round days, long arrows at the sides to change the month.
-  Only the days Wojtek added a slot to can be picked (he adds them in /admin/,
-  they arrive live from Firebase). Picking a day opens it on a frosted card:
-  his slot(s) that day, solo or duo, contact details, send. People can also skip
-  the slots and just write to him. Wojtek confirms or changes the date himself.
+  The booking panel at the end of the scroll: the list of dates Wojtek announced
+  (where, when, how long; he adds them in /admin/ and they arrive live from Firebase).
+  No month calendar: people can't block time themselves. Picking a date opens a
+  frosted card with a message to Wojtek (group size, contact, what they want to learn).
+  People can also skip the dates and just write. Wojtek confirms or moves the date himself.
 */
 
-const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
 const MONTHS_OF = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const DAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
-const WEEK = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
-const monthOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 const hoursLabel = (h: number) => `${String(h).replace('.', ',')} h`;
 const slotLabel = (s: Slot) => {
   const d = fromKey(s.date);
@@ -34,32 +30,37 @@ const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
   </svg>
 );
 
-/** the month arrows: the same long line ending in a chevron as the scroll arrow, turned sideways */
-const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
-  <svg viewBox="0 0 120 64" aria-hidden="true">
-    <path d={dir === 'left' ? 'M118 32H4M34 2 4 32l30 30' : 'M2 32h114M86 2l30 30-30 30'} />
-  </svg>
-);
-
 type Status = 'idle' | 'sending' | 'sent' | 'error';
+
+/** Sends one EmailJS template; true if it went out. */
+const mail = (template: string, params: Record<string, string>) =>
+  fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ service_id: B.emailjs.serviceId, template_id: template, user_id: B.emailjs.publicKey, template_params: params }),
+  }).then((r) => r.ok, () => false);
+
+/** The message to Wojtek and the copy to the sender. Off until EmailJS is set up in booking-config.ts. */
+const mailBoth = async (params: Record<string, string>) => {
+  const { publicKey, serviceId, toWojtek, toSender } = B.emailjs;
+  if (!publicKey || !serviceId || !toWojtek) return false;
+  const [, copy] = await Promise.all([mail(toWojtek, params), toSender ? mail(toSender, params) : Promise.resolve(false)]);
+  return copy;
+};
 
 export default function Booking() {
   const todayKey = key(new Date());
-  const first = monthOf(new Date());
-  const last = new Date(first.getFullYear(), first.getMonth() + 12, 1);
 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [month, setMonth] = useState(first);
-  const [moved, setMoved] = useState(false);
   const [day, setDay] = useState<Date | null>(null);
   const [inquiry, setInquiry] = useState(false); // writing without a slot
-  const [slide, setSlide] = useState<'next' | 'prev'>('next');
   const [slotId, setSlotId] = useState<string | null>(null);
   const [option, setOption] = useState(B.options[0].id);
   const [form, setForm] = useState({ name: '', email: '', phone: '', note: '' });
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
+  const [mailed, setMailed] = useState(false); // the sender got a copy by e-mail
 
   // Wojtek's upcoming slots, live
   useEffect(() => {
@@ -77,12 +78,6 @@ export default function Booking() {
     );
   }, [todayKey]);
 
-  // open the calendar on the month of the first free slot, until the visitor moves it
-  useEffect(() => {
-    if (moved) return;
-    const next = slots.find((s) => !s.taken);
-    if (next) setMonth(monthOf(fromKey(next.date)));
-  }, [slots, moved]);
 
   // a picked slot that got taken or deleted meanwhile is dropped
   useEffect(() => {
@@ -95,34 +90,28 @@ export default function Booking() {
     return m;
   }, [slots]);
 
-  const cells = useMemo(() => {
-    const y = month.getFullYear();
-    const m = month.getMonth();
-    const lead = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
-    const count = new Date(y, m + 1, 0).getDate();
-    const out: (Date | null)[] = Array(lead).fill(null);
-    for (let d = 1; d <= count; d++) out.push(new Date(y, m, d));
-    return out;
-  }, [month]);
 
-  const shift = (by: number) => {
-    setMoved(true);
-    setSlide(by > 0 ? 'next' : 'prev');
-    setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
+  // the dates he announced, soonest first (a list, not a month calendar: Wojtek posts where and when he rides)
+  const upcoming = slots;
+  const pickSlot = (s: Slot) => {
+    setDay(fromKey(s.date));
+    setInquiry(false);
+    setSlotId(s.id);
+    setStatus('idle');
+    setError('');
   };
   const opt = B.options.find((o) => o.id === option)!;
+  // total for a group and a length, from Wojtek's price list; null if the length isn't on it
+  const priceOf = (o: (typeof B.options)[number], hours?: number) => (hours ? o.prices[Number(hours)] ?? null : null);
+  const priceText = (o: (typeof B.options)[number]) => {
+    if (!slot) return `od ${o.prices[1]} zł / h`;
+    const p = priceOf(o, slot.hours);
+    return p ? `${p} zł` : 'wycena u Wojtka';
+  };
   const daySlots = day ? byDay.get(key(day)) ?? [] : [];
   const slot = slots.find((s) => s.id === slotId) ?? null;
   const open = !!day || inquiry;
 
-  const pick = (d: Date) => {
-    const free = (byDay.get(key(d)) ?? []).filter((s) => !s.taken);
-    setDay(d);
-    setInquiry(false);
-    setSlotId(free[0]?.id ?? null);
-    setStatus('idle');
-    setError('');
-  };
   const writeOnly = () => {
     setDay(null);
     setInquiry(true);
@@ -143,34 +132,27 @@ export default function Booking() {
     const request = {
       slotId: slot ? slot.id : null,
       slotLabel: slot ? slotLabel(slot) : '',
-      lesson: `${opt.name} (${opt.people})`,
+      lesson: `${opt.name} (${opt.people})${slot ? ` · ${priceText(opt)}` : ''}`,
       name: form.name.trim().slice(0, 100),
       phone: form.phone.trim().slice(0, 40),
       email: form.email.trim().slice(0, 120),
       level: '',
-      people: opt.id === 'duo' ? 2 : 1,
+      people: opt.count,
       notes: form.note.trim().slice(0, 2000),
       createdAt: serverTimestamp(),
       status: 'new',
     };
     try {
       await addDoc(collection(db, 'requests'), request);
-      if (B.web3formsKey) {
-        // optional copy to Wojtek's inbox (Web3Forms, free); the request is already saved
-        fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            access_key: B.web3formsKey,
-            subject: `Prośba o trening: ${request.slotLabel || 'bez terminu'}`,
-            from_name: 'Strona Wojtka',
-            replyto: request.email,
-            Termin: request.slotLabel || 'bez terminu',
-            Trening: request.lesson,
-            Imie: request.name, Email: request.email, Telefon: request.phone, Wiadomosc: request.notes,
-          }),
-        }).catch(() => {});
-      }
+      // the message is saved; now the e-mails: one to Wojtek, a copy to the sender (EmailJS)
+      setMailed(await mailBoth({
+        name: request.name,
+        email: request.email,
+        phone: request.phone || '–',
+        termin: request.slotLabel || 'bez terminu (napisz, kiedy pasuje)',
+        trening: request.lesson,
+        wiadomosc: request.notes || '–',
+      }));
       setForm({ name: '', email: '', phone: '', note: '' });
       setStatus('sent');
     } catch (err) {
@@ -186,43 +168,44 @@ export default function Booking() {
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  const price = slot ? <b>{opt.price * Number(slot.hours)} zł</b> : <b>{opt.price} zł / h</b>;
+  const price = <b>{priceText(opt)}</b>;
 
   return (
     <div className={`bk${open ? ' bk--day' : ''}`}>
       {!open && (
         <div className="cal">
-          <h2 className="cal__title">Zarezerwuj trening</h2>
+          <h2 className="cal__title"><span>Terminy</span> <span>Wojtka</span></h2>
           <p className="cal__facts">
-            {B.options.map((o) => <span key={o.id}><b>{o.name}</b> {o.price} zł / h</span>)}
-            <span>Miejsce i czas przy każdym terminie</span>
+            <span className="label">Trening 2 godziny</span>
+            <span>Solo {B.options[0].prices[2]} zł · Duo {B.options[1].prices[2]} zł · grupy do 6 osób</span>
           </p>
-          <div className="cal__body">
-            <button type="button" className="cal__arrow" onClick={() => shift(-1)} disabled={month <= first} aria-label="Poprzedni miesiąc"><Arrow dir="left" /></button>
-            <div className="cal__month" key={key(month)} data-slide={slide}>
-              <strong className="cal__name" aria-live="polite">{MONTHS[month.getMonth()]} {month.getFullYear()}</strong>
-              <div className="cal__grid">
-                {WEEK.map((w) => <span key={w} className="cal__wd">{w}</span>)}
-                {cells.map((d, i) => {
-                  if (!d) return <span key={`e${i}`} />;
-                  const list = byDay.get(key(d)) ?? [];
-                  const free = list.some((s) => !s.taken);
-                  return (
-                    <button key={i} type="button" className="cal__day" disabled={!free} data-today={key(d) === todayKey || undefined}
-                      data-full={(list.length > 0 && !free) || undefined}
-                      onClick={() => pick(d)} aria-label={`${d.getDate()} ${MONTHS_OF[d.getMonth()]}${free ? ', jest termin Wojtka' : list.length ? ', zajęte' : ', brak terminów'}`}>
-                      {d.getDate()}
+          <p className="cal__lead">Wojtek wpisuje, gdzie i kiedy jeździ. Wybierz termin i napisz do niego.</p>
+          {!loaded && <p className="dates__empty">Ładuję terminy…</p>}
+          {loaded && upcoming.length === 0 && <p className="dates__empty">Wojtek nie dodał jeszcze terminów.</p>}
+          {upcoming.length > 0 && (
+            <ul className="dates">
+              {upcoming.map((s) => {
+                const d = fromKey(s.date);
+                return (
+                  <li key={s.id}>
+                    <button type="button" className="date" disabled={s.taken} onClick={() => pickSlot(s)}
+                      aria-label={`${slotLabel(s)}${s.taken ? ', zajęte' : ', napisz do Wojtka'}`}>
+                      <span className="date__day"><b>{d.getDate()}</b>{MONTHS_OF[d.getMonth()].slice(0, 3)}</span>
+                      <span className="date__info">
+                        {/* the dots stay with the word before them, "2 h" never splits */}
+                        <strong>{DAYS[d.getDay()]}{'\u00a0· '}{s.place}</strong>
+                        <span>{s.time || 'godz. do ustalenia'}{'\u00a0· '}{hoursLabel(s.hours).replace(' ', '\u00a0')}{s.note ? `\u00a0· ${s.note}` : ''}</span>
+                      </span>
+                      <span className="date__go">{s.taken ? 'Zajęte' : 'Napisz'}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-            <button type="button" className="cal__arrow" onClick={() => shift(1)} disabled={month >= last} aria-label="Następny miesiąc"><Arrow dir="right" /></button>
-          </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           <p className="cal__note">
-            {loaded && !slots.some((s) => !s.taken) && <>Wojtek nie dodał jeszcze wolnych terminów. </>}
             <button type="button" className="bk__back" onClick={writeOnly}>
-              {loaded && !slots.some((s) => !s.taken) ? 'Napisz do niego' : 'Nie pasuje żaden termin? Napisz do Wojtka'}
+              {loaded && upcoming.length === 0 ? 'Napisz do niego' : 'Nie pasuje żaden termin? Napisz do Wojtka'}
             </button>
           </p>
         </div>
@@ -235,15 +218,16 @@ export default function Booking() {
               <span>Mamy to. </span>
               <span>Do zobaczenia na stoku.</span>
             </h2>
-            <p>Prośba poszła do Wojtka. Wojtek odezwie się, żeby potwierdzić termin.</p>
-            <button type="button" className="bk__back" onClick={close}>Wróć do kalendarza</button>
+            <p>Wiadomość poszła do Wojtka. Odezwie się, żeby potwierdzić termin albo zaproponować inny.</p>
+            {mailed && <p>Kopię wiadomości wysłaliśmy na Twój e-mail.</p>}
+            <button type="button" className="bk__back" onClick={close}>Wróć do terminów</button>
           </div>
         )}
 
         {open && status !== 'sent' && (
           <form className="dayview" onSubmit={send} noValidate>
             <div className="cal__head">
-              <button type="button" onClick={close} aria-label="Wróć do kalendarza"><Chevron dir="left" /></button>
+              <button type="button" onClick={close} aria-label="Wróć do terminów"><Chevron dir="left" /></button>
               <strong>{day ? `${DAYS[day.getDay()]}, ${day.getDate()} ${MONTHS_OF[day.getMonth()]}` : 'Wiadomość do Wojtka'}</strong>
               <span />
             </div>
@@ -269,10 +253,11 @@ export default function Booking() {
                   <button key={o.id} type="button" aria-pressed={option === o.id} onClick={() => setOption(o.id)}>
                     <b>{o.name}</b>
                     <span>{o.people}</span>
-                    <em>{slot ? `${o.price * Number(slot.hours)} zł` : `${o.price} zł / h`}</em>
+                    <em>{priceText(o)}</em>
                   </button>
                 ))}
               </div>
+              <p className="opts__pack">{B.pack}</p>
             </fieldset>
 
             <div className="fields">
@@ -290,7 +275,7 @@ export default function Booking() {
                 {opt.name} · {price}
               </p>
               <button type="submit" className="bk__send" disabled={status === 'sending' || (!!day && !slot)}>
-                {status === 'sending' ? 'Wysyłam…' : 'Wyślij prośbę'}
+                {status === 'sending' ? 'Wysyłam…' : 'Wyślij do Wojtka'}
                 <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
               </button>
             </div>
