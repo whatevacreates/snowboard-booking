@@ -283,6 +283,7 @@ export default function App() {
     let raf = 0;
     let wKey = ''; // what the W canvas shows now
     let layKey = ''; // window size the text layout was measured for
+    let phoneIntroH = 72; // phone: the height of the first screen's text, measured at layout
     let vOff = 0; // wide screens: moves the whole group (W, text, arrow) so it is centred top to bottom
     let lay = { cx: 0, cy: 0, ix: 0, iy: 0 };
     let fontsReady = 0;
@@ -464,17 +465,24 @@ export default function App() {
       let Hw = vh * 0.5;
       for (let k = 0; k < 4; k++) Hw = (vh - fitW(Hw).rest) / (W_BASE - W_PEAKS);
       const W_GROW = 0.945; // the W's size against the layout it was drawn for (5% up, then 10% down); the type keeps its size
+      // phone: one column, top to bottom: the headline (big, flush left), the text, then the
+      // picture: the W with Wojtek in front of it, on the right. The W gets what is left
+      // between the text and the arrow
+      const pFs = Math.min(vw * 0.175, vh * 0.078); // the headline's size
+      const pHead = Math.max(vh * 0.095, 70); // its top: clear of the button
+      const pText = pHead + 3 * pFs + vw * 0.035; // the text's top
+      const pZone = pText + phoneIntroH + vw * 0.035; // the picture starts here
+      const pBase = Math.min(vh * 0.85, vh - 112); // the W's base at the lowest: above the arrow (a phone shows the arrow without the word SCROLL)
       const H = W_GROW * (narrow
-        ? Math.min(vh * 0.45, (vw * 0.774 * IMG_H) / IMG_W)
+        ? Math.min((pBase - pZone) / (W_BASE - W_PEAKS) / W_GROW, (vw * 0.98 * IMG_H) / IMG_W)
         : Math.min((vw * 0.42 * IMG_H) / IMG_W, vh * 0.6)); // the W big, with room around the whole group
       const fitted = fitW(H);
       // if the W was capped, the spare height goes to the two margins equally
       const marginTop = GRID.margin * u + Math.max(0, vh - fitted.rest - H * (W_BASE - W_PEAKS)) / 2;
       const W = (H * IMG_W) / IMG_H;
       const left = (vw - W) / 2; // the W is always in the horizontal middle
-      const W_DROP = 20; // phone: px the W sits lower than the sketch position; the headline stays put
       const top = narrow
-        ? vh * 0.52 - H / 2 + W_DROP
+        ? (pZone + pBase) / 2 - ((W_PEAKS + W_BASE) / 2) * H // in the middle of its room
         : (() => {
             // the group (W, its shadow, the text, the arrow) sits in the middle of the screen
             // with the same white space above and below it
@@ -562,17 +570,22 @@ export default function App() {
         c.style.setProperty('--h', `${H / W_GROW / 0.9}px`); // the type keeps its size from before the W was made 10% smaller
         const h1 = c.querySelector('h1');
         if (narrow) {
-          // phone: the headline in the middle of the screen, the text just above the arrow
-          if (h1) h1.style.marginLeft = '';
+          // phone: headline at the top, flush left, the text right under it (see pFs above)
+          if (h1) {
+            h1.style.fontSize = `${pFs}px`;
+            h1.style.marginLeft = `${vw * 0.07 - c.offsetLeft}px`;
+          }
           it.style.fontSize = '';
-          c.style.top = `${vh / 2 - c.offsetHeight / 2}px`;
+          c.style.top = `${pHead}px`;
           hint.current!.style.top = '';
           hint.current!.style.bottom = '';
-          it.style.top = `${Math.max(vh / 2 + c.offsetHeight / 2, top + W_BASE * H + H * 0.06) + vw * 0.05}px`;
+          it.style.top = `${pText}px`;
+          if (Math.abs(it.offsetHeight - phoneIntroH) > 1) { phoneIntroH = it.offsetHeight; layKey = ''; } // once more with the real height
         } else {
           // the headline block starts left of the W (a quarter of the W's width out) and runs
           // across its left half; the text sits right under it on the same left edge, and the
           // arrow one small gap below the text
+          if (h1) h1.style.fontSize = '';
           if (h1) h1.style.marginLeft = `${Math.max(vw * 0.04, left - W * 0.23) - c.offsetLeft}px`;
           c.style.top = `${top + ((W_PEAKS + W_BASE) / 2) * H - c.offsetHeight / 2}px`;
           // the text is sized so its longest line is as wide as the headline block (never under 16px)
@@ -996,7 +1009,7 @@ export default function App() {
         // he gets smaller as we zoom in: riding away from us into the W
         // frame 0 is the portrait at full size; the riding frames start smaller (SECOND_SCALE)
         const shrink = fi === 0 ? (narrow ? 0.9 : FIRST_WIDE.size) : mix(SECOND_SCALE, 0.64, smooth(clamp((fi - 1) / (APEX + 1))));
-        const Lh = vh * (narrow ? 1.55 : 2.05 * RIDER_WIDE) * shrink;
+        const Lh = vh * (narrow ? 1.72 : 2.05 * RIDER_WIDE) * shrink;
         const Lw = Lh * (9 / 16);
         // where his body should sit on screen: in front of the middle of the W while he rides in,
         // the middle of the W at the top of the jump, then a little left as he drops
@@ -1007,13 +1020,14 @@ export default function App() {
         const cxBlend = mix(CX_AVG, m.cx, 0.35); // keep a bit of the footage's own sway
         // at rest he stands 100px to the right; the offset eases out as he heads for the jump
         // (- 60: at rest he stands 60px further left; the offset eases out with the rest as he sets off)
-        const left = sx * vw - cxBlend * Lw + (Math.min(100, vw * 0.1) - 60) * (1 - smooth(ja)) + (fi === 0 && !narrow ? Math.min(FIRST_WIDE.right, vw * 0.155) : 0);
+        const left = sx * vw - cxBlend * Lw + (Math.min(100, vw * 0.1) - 60) * (1 - smooth(ja)) + (fi === 0 && !narrow ? Math.min(FIRST_WIDE.right, vw * 0.155) : 0)
+          + (narrow ? vw * 0.2 * (1 - smooth(ja)) : 0); // phone: at rest he stands right of the middle, clear of the arrow
         // vertical: his board rides along a ground line in the foreground (the footage
         // camera tilts, so we pin the board); in the air the clip's own rise plus a
         // bigger arc carries him clear over the W
         // wide screens: standing and riding, his board is on the white snow below the W
         // (the same line for both, so nothing jumps when he sets off)
-        const groundY = narrow ? vh * 0.9 : top + W_BASE * H + H * FIRST_WIDE.ground;
+        const groundY = narrow ? vh * 0.885 : top + W_BASE * H + H * FIRST_WIDE.ground;
         const tk = META[Math.max(0, TAKEOFF - 1)];
         let boardY: number;
         let extra = 0;

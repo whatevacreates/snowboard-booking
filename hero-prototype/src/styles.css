@@ -131,7 +131,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 @media (max-width: 699px) {
   .stage { --headline: 15vw; }
   .copy h1 { font-size: var(--headline); }
-  .intro { font-size: var(--t-body); }
+  .intro { font-size: 15px; }
 }
 
 /* ---------- text blocks along the scroll ----------
@@ -845,4 +845,12 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   background: rgba(255, 255, 255, 0.5);
   filter: blur(0.36em);
   pointer-events: none;
+}
+
+/* the corner controls step back on a phone: the headline and the picture lead */
+@media (max-width: 699px) {
+  .book-now { min-height: 38px; padding: 0 13px; border-width: 1.5px; font-size: 10.5px; }
+  .snow-toggle { width: 72px; }
+  /* the arrow alone says it: the word would sit on the picture */
+  .hint__label { display: none; }
 }
