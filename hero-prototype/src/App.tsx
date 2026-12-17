@@ -106,25 +106,26 @@ const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
 const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the tallest he could be above the line he rides (a phone gets a little more, or he is a speck)
-// the snow his board pushes along the rail. It does not go up: a board sliding sideways ploughs
-// loose snow ahead of itself and sheds it low, and drifting snow travels in a layer close to the
-// surface. So each puff is a flat streak that lives in the page, not on him: it is born under his
-// board with half his speed (the board shoves it), slides on along the line, is braked by the
-// air and by the breeze against him, stretches a little and thins out. Almost no rise, no bursts. It is only a hint of snow: few puffs, small and faint.
+// the snow that comes off his board on the rail (after rail footage: a boardslide on a box).
+// It is not a cloud. Snow from the run-in sticks to the base of the board; the edge of the rail
+// scrapes it off where the board touches. So: fine grains, most at the landing, fewer with every
+// bit he slides (the base is soon clean), none while he stands. A grain leaves with about the
+// board's speed, a little fanned out, and then it is on its own: it falls, the air brakes it,
+// it is gone in under half a second. The grains live in the page, not on him.
 // Lengths are in his heights (H), times in seconds
 const DUST = {
-  per: 0.11, // one puff for every so much of H he travels
-  max: 150,
-  carry: 0.5, // part of his speed a new puff starts with: shoved along, then left behind
-  drag: 2.8, // how fast the air brakes it (1/s)
-  wind: [-0.22, 0], // the breeze it ends up drifting with (H/s): back along the line, level
-  lift: 0.03, // the little it rises at birth (H/s)
-  swirl: 0.1, // ripples in the stream (H/s²), along the line far more than across it
-  wake: 0.5, // reach of the air he pushes along, around his board
-  life: [0.5, 1.1],
-  size: [0.07, 0.12], // half its height at birth; it is over three times as long as high
-  grow: 0.07, // height gained per second
-  alpha: 0.45,
+  land: 30, // grains knocked off at the landing
+  rate: 110, // grains per H of slide right after the landing
+  clean: 1, // after so many H of slide the base holds 1/e of its snow
+  max: 140,
+  carry: [0.75, 1.12], // part of his speed a grain leaves with: it was riding on the board
+  fan: [0.3, 0.45], // scatter of that speed, along and across (H/s)
+  g: 4, // gravity (H/s²): slowed, as the scroll slows him
+  drag: 1.5, // air (1/s)
+  life: [0.25, 0.55],
+  size: [0.009, 0.02], // thickness of a grain
+  blur: 0.016, // a grain is drawn as the way it went in this time (s)
+  alpha: 0.95,
 };
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
@@ -349,22 +350,9 @@ export default function App() {
     };
     const tapTimer = window.setTimeout(loadTap, 2200);
     let tapDirty = false;
-    type Puff = { x: number; y: number; vx: number; vy: number; r: number; age: number; life: number; spr: number; rot: number; spin: number; seed: number; front: boolean };
-    const dust: Puff[] = [];
+    type Grain = { x: number; y: number; vx: number; vy: number; r: number; age: number; life: number; front: boolean };
+    const dust: Grain[] = [];
     let dustAt: { x: number; y: number; t: number; s: number; vx: number; vy: number; owed: number } | null = null;
-    // small copies of three mist pictures: a hundred soft puffs a frame must be cheap to draw
-    const dustSprites: HTMLCanvasElement[] = [];
-    const dustSprite = (k: number) => {
-      if (!dustSprites[k]) {
-        const pic = mistPics[['mist-1', 'mist-3', 'mist-6'][k]];
-        if (!pic) return null;
-        const c = document.createElement('canvas');
-        c.width = 224; c.height = 140;
-        c.getContext('2d')!.drawImage(pic, 0, 0, 224, 140);
-        dustSprites[k] = c;
-      }
-      return dustSprites[k];
-    };
     // the top edge of the first line's letters, column by column (with the dot of Ż and the
     // accent of Ć), measured with the layout: top[i] is the page y of the highest ink at x0 + i*dx
     let tapLine = { left: 0, right: 0, fs: 0, x0: 0, dx: 1, top: new Float32Array(0) };
@@ -913,75 +901,54 @@ export default function App() {
           }
           const onRail = s >= TAP_S[0] && s < TAP_S[1];
           const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-          const born = (bx: number, by: number, pvx: number, pvy: number, big = 1) => {
+          const born = (pvx: number, pvy: number) => {
             if (dust.length >= DUST.max) dust.shift();
-            dust.push({ x: bx, y: by, vx: pvx, vy: pvy, r: rnd(DUST.size[0], DUST.size[1]) * H * big, age: 0, life: rnd(DUST.life[0], DUST.life[1]),
-              spr: Math.floor(Math.random() * 3), rot: rnd(-0.06, 0.06), spin: 0, seed: rnd(0, 100), front: Math.random() < 0.15 });
+            // from where the board touches the letters, under his feet and a little ahead
+            dust.push({ x: x + rnd(-0.1, 0.2) * H, y: y + rnd(-0.015, 0.02) * H, vx: pvx, vy: pvy, r: Math.max(1.1, rnd(DUST.size[0], DUST.size[1]) * H),
+              age: 0, life: rnd(DUST.life[0], DUST.life[1]), front: Math.random() < 0.6 });
           };
           if (!stillRef.current && dustAt && dt > 0) {
-            // he lands: the board shoves the snow on the letters out to both sides, low
+            const fwd = Math.max(0, rvx);
+            // he lands: the knock shakes a handful off the base, forward and to the sides
             if (dustAt.s < TAP_S[0] && onRail) {
-              for (let k = 0; k < 3; k++) {
-                const side = k % 2 ? 1 : -1;
-                born(x + rnd(-0.2, 0.25) * H, y - rnd(0, 0.04) * H, rvx * 0.4 + side * rnd(0.3, 0.9) * H, -rnd(0, 0.04) * H);
-              }
+              for (let k = 0; k < DUST.land; k++) born(fwd * rnd(0.6, 1.1) + rnd(-0.5, 0.7) * H, rnd(-0.55, 0.1) * H);
             }
-            // on the rail: a puff for every bit of way, from under the board, most at its tail
-            if (onRail) {
-              let owed = dustAt.owed + Math.abs(x - dustAt.x) / (DUST.per * H); // (none while he stands)
+            // he slides: the rail scrapes the base, less and less
+            if (onRail && x > dustAt.x) {
+              const left = Math.exp(-(x - sx0) / (DUST.clean * H));
+              let owed = dustAt.owed + ((x - dustAt.x) / H) * DUST.rate * left;
               for (; owed >= 1; owed--) {
-                const along = rnd(-0.34, 0.3); // anywhere under the board
-                born(x + along * H, y + rnd(-0.06, 0.05) * H, rvx * DUST.carry * rnd(0.55, 1.15), -DUST.lift * rnd(0, 1) * H);
+                born(fwd * rnd(DUST.carry[0], DUST.carry[1]) + rnd(-0.4, 1) * DUST.fan[0] * H, rnd(-1, 0.35) * DUST.fan[1] * H);
               }
               dustAt.owed = owed;
             }
-            const bx0 = x;
-            const by0 = y - 0.08 * H; // his board and boots
-            const sp = Math.hypot(rvx, rvy);
+            const br = Math.exp(-DUST.drag * dt);
             for (let k = dust.length - 1; k >= 0; k--) {
               const q = dust[k];
               q.age += dt;
               if (q.age >= q.life) { dust.splice(k, 1); continue; }
-              // the air brakes it down to the breeze
-              const br = 1 - Math.exp(-DUST.drag * dt);
-              q.vx += (DUST.wind[0] * H - q.vx) * br;
-              q.vy += (DUST.wind[1] * H - q.vy) * Math.min(1, br * 2.5); // across the line it settles at once
-              // eddies: a slowly turning field, so neighbours curl together instead of jittering
-              const ph = q.seed + nowS * 0.9;
-              q.vx += Math.sin(q.y / (0.33 * H) + ph) * DUST.swirl * H * dt;
-              q.vy += Math.cos(q.x / (0.41 * H) + ph * 1.3) * DUST.swirl * 0.25 * H * dt;
-              // his wake: the air around him moves with him and pushes what is in his way aside
-              const dx = q.x - bx0;
-              const dy = q.y - by0;
-              const d = Math.hypot(dx, dy) || 1;
-              const near = Math.max(0, 1 - d / (DUST.wake * H));
-              if (near > 0 && sp > 1) {
-                const pull = near * near * Math.min(1, dt * 5);
-                q.vx += (rvx * 0.85 - q.vx) * pull; // level: the board carries it along, nothing is thrown up
-                q.vy += (0 - q.vy) * pull;
-              }
+              q.vx *= br;
+              q.vy = q.vy * br + DUST.g * H * dt;
               q.x += q.vx * dt;
               q.y += q.vy * dt;
-              q.r += DUST.grow * H * dt * (1 - 0.5 * q.age / q.life);
             }
           }
           dustAt = { x, y, t: nowS, s, vx: rvx, vy: rvy, owed: dustAt ? dustAt.owed : 0 };
           const drawDust = (front: boolean) => {
+            ctx.save();
+            ctx.strokeStyle = '#fff';
+            ctx.lineCap = 'round';
             for (const q of dust) {
               if (q.front !== front) continue;
-              const spr = dustSprite(q.spr);
-              if (!spr) continue;
               const u = q.age / q.life;
-              const a = DUST.alpha * Math.min(1, q.age / 0.14) * (1 - u) ** 1.4;
-              if (a < 0.01) continue;
-              const w = q.r * 8; // long and flat
-              ctx.save();
-              ctx.globalAlpha = a;
-              ctx.translate(q.x, q.y);
-              ctx.rotate(q.rot);
-              ctx.drawImage(spr, -w / 2, -q.r * 1.15, w, q.r * 2.3); // across the line he rides: it shows on the letters above and below it (the gap between them is white)
-              ctx.restore();
+              ctx.globalAlpha = DUST.alpha * (1 - u * u);
+              ctx.lineWidth = q.r * (1 - 0.4 * u);
+              ctx.beginPath();
+              ctx.moveTo(q.x - q.vx * DUST.blur, q.y - q.vy * DUST.blur);
+              ctx.lineTo(q.x + 0.01, q.y);
+              ctx.stroke();
             }
+            ctx.restore();
           };
           drawDust(false);
           ctx.save();
