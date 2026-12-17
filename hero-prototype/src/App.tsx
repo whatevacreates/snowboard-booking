@@ -106,23 +106,25 @@ const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
 const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the tallest he could be above the line he rides (a phone gets a little more, or he is a speck)
-// the snow dust his board throws up on the rail. Each puff is a particle that lives in the page,
-// not on him: it is born under his board with part of his speed (the air he drags along), is
-// braked by the air, lifted and stirred by the eddies of his wake, swells as it mixes with air,
-// leans into a light wind and thins out. Lengths are in his heights (H), times in seconds
+// the snow his board pushes along the rail. It does not go up: a board sliding sideways ploughs
+// loose snow ahead of itself and sheds it low, and drifting snow travels in a layer close to the
+// surface. So each puff is a flat streak that lives in the page, not on him: it is born under his
+// board with half his speed (the board shoves it), slides on along the line, is braked by the
+// air and by the breeze against him, stretches a little and thins out. Almost no rise, no bursts.
+// Lengths are in his heights (H), times in seconds
 const DUST = {
-  per: 0.045, // one puff for every so much of H he travels
+  per: 0.04, // one puff for every so much of H he travels
   max: 150,
-  carry: 0.42, // part of his speed a new puff starts with
-  drag: 1.7, // how fast the air brakes it (1/s)
-  wind: [-0.16, -0.05], // the breeze it ends up drifting with (H/s): back along the line and a little up
-  lift: 0.34, // the first upward kick (H/s)
-  swirl: 0.55, // strength of the eddies (H/s²)
-  wake: 0.62, // reach of the air he pushes along, around his body
-  life: [1.6, 3.4],
-  size: [0.2, 0.36], // radius at birth
-  grow: 0.42, // radius gained per second
-  alpha: 0.8,
+  carry: 0.5, // part of his speed a new puff starts with: shoved along, then left behind
+  drag: 2.8, // how fast the air brakes it (1/s)
+  wind: [-0.22, 0], // the breeze it ends up drifting with (H/s): back along the line, level
+  lift: 0.03, // the little it rises at birth (H/s)
+  swirl: 0.1, // ripples in the stream (H/s²), along the line far more than across it
+  wake: 0.5, // reach of the air he pushes along, around his board
+  life: [0.7, 1.7],
+  size: [0.13, 0.22], // half its height at birth; it is over three times as long as high
+  grow: 0.07, // height gained per second
+  alpha: 0.9,
 };
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
@@ -914,29 +916,27 @@ export default function App() {
           const born = (bx: number, by: number, pvx: number, pvy: number, big = 1) => {
             if (dust.length >= DUST.max) dust.shift();
             dust.push({ x: bx, y: by, vx: pvx, vy: pvy, r: rnd(DUST.size[0], DUST.size[1]) * H * big, age: 0, life: rnd(DUST.life[0], DUST.life[1]),
-              spr: Math.floor(Math.random() * 3), rot: rnd(0, 6.28), spin: rnd(-0.7, 0.7), seed: rnd(0, 100), front: Math.random() < 0.3 });
+              spr: Math.floor(Math.random() * 3), rot: rnd(-0.06, 0.06), spin: 0, seed: rnd(0, 100), front: Math.random() < 0.15 });
           };
           if (!stillRef.current && dustAt && dt > 0) {
-            // he lands: the snow on the letters bursts out to both sides
+            // he lands: the board shoves the snow on the letters out to both sides, low
             if (dustAt.s < TAP_S[0] && onRail) {
-              for (let k = 0; k < 16; k++) {
+              for (let k = 0; k < 10; k++) {
                 const side = k % 2 ? 1 : -1;
-                born(x + rnd(-0.25, 0.3) * H, y - rnd(0, 0.05) * H, rvx * 0.3 + side * rnd(0.3, 1.1) * H, -rnd(0.15, 0.75) * H, 1.15);
+                born(x + rnd(-0.2, 0.25) * H, y - rnd(0, 0.04) * H, rvx * 0.4 + side * rnd(0.3, 0.9) * H, -rnd(0, 0.04) * H);
               }
             }
             // on the rail: a puff for every bit of way, from under the board, most at its tail
             if (onRail) {
-              let owed = dustAt.owed + Math.hypot(x - dustAt.x, y - dustAt.y) / (DUST.per * H) + dt * 1.2; // (+ a breath of it even when he stands)
-              const sp = Math.hypot(rvx, rvy);
+              let owed = dustAt.owed + Math.abs(x - dustAt.x) / (DUST.per * H); // (none while he stands)
               for (; owed >= 1; owed--) {
-                const back = Math.random() ** 0.6; // 0 = under his front boot, 1 = the tail
-                born(x - Math.sign(rvx || 1) * back * 0.36 * H + rnd(-0.05, 0.05) * H, y - rnd(0, 0.05) * H,
-                  rvx * DUST.carry * rnd(0.6, 1.2) + rnd(-0.12, 0.12) * H, rvy * 0.3 - (DUST.lift * rnd(0.4, 1.3) * H) * (0.35 + Math.min(1, sp / (2 * H))));
+                const along = rnd(-0.34, 0.3); // anywhere under the board
+                born(x + along * H, y + rnd(-0.06, 0.05) * H, rvx * DUST.carry * rnd(0.55, 1.15), -DUST.lift * rnd(0, 1) * H);
               }
               dustAt.owed = owed;
             }
             const bx0 = x;
-            const by0 = y - 0.42 * H; // the middle of his body
+            const by0 = y - 0.08 * H; // his board and boots
             const sp = Math.hypot(rvx, rvy);
             for (let k = dust.length - 1; k >= 0; k--) {
               const q = dust[k];
@@ -945,11 +945,11 @@ export default function App() {
               // the air brakes it down to the breeze
               const br = 1 - Math.exp(-DUST.drag * dt);
               q.vx += (DUST.wind[0] * H - q.vx) * br;
-              q.vy += (DUST.wind[1] * H - q.vy) * br;
+              q.vy += (DUST.wind[1] * H - q.vy) * Math.min(1, br * 2.5); // across the line it settles at once
               // eddies: a slowly turning field, so neighbours curl together instead of jittering
               const ph = q.seed + nowS * 0.9;
               q.vx += Math.sin(q.y / (0.33 * H) + ph) * DUST.swirl * H * dt;
-              q.vy += Math.cos(q.x / (0.41 * H) + ph * 1.3) * DUST.swirl * 0.7 * H * dt;
+              q.vy += Math.cos(q.x / (0.41 * H) + ph * 1.3) * DUST.swirl * 0.25 * H * dt;
               // his wake: the air around him moves with him and pushes what is in his way aside
               const dx = q.x - bx0;
               const dy = q.y - by0;
@@ -957,13 +957,12 @@ export default function App() {
               const near = Math.max(0, 1 - d / (DUST.wake * H));
               if (near > 0 && sp > 1) {
                 const pull = near * near * Math.min(1, dt * 5);
-                q.vx += (rvx * 0.85 - q.vx) * pull + (dx / d) * sp * near * dt * 1.6;
-                q.vy += (rvy * 0.85 - q.vy) * pull + (dy / d - 0.4) * sp * near * dt * 1.6;
+                q.vx += (rvx * 0.85 - q.vx) * pull; // level: the board carries it along, nothing is thrown up
+                q.vy += (0 - q.vy) * pull;
               }
               q.x += q.vx * dt;
               q.y += q.vy * dt;
               q.r += DUST.grow * H * dt * (1 - 0.5 * q.age / q.life);
-              q.rot += q.spin * dt;
             }
           }
           dustAt = { x, y, t: nowS, s, vx: rvx, vy: rvy, owed: dustAt ? dustAt.owed : 0 };
@@ -975,12 +974,12 @@ export default function App() {
               const u = q.age / q.life;
               const a = DUST.alpha * Math.min(1, q.age / 0.14) * (1 - u) ** 1.4;
               if (a < 0.01) continue;
-              const w = q.r * 3.4;
+              const w = q.r * 8; // long and flat
               ctx.save();
               ctx.globalAlpha = a;
               ctx.translate(q.x, q.y);
               ctx.rotate(q.rot);
-              ctx.drawImage(spr, -w / 2, -w * 0.3125, w, w * 0.625);
+              ctx.drawImage(spr, -w / 2, -q.r * 1.15, w, q.r * 2.3); // across the line he rides: it shows on the letters above and below it (the gap between them is white)
               ctx.restore();
             }
           };
