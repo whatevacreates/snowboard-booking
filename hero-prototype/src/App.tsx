@@ -106,15 +106,24 @@ const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
 const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the tallest he could be above the line he rides (a phone gets a little more, or he is a speck)
-// the mist around him on the rail, in his heights from the point under his board (x: behind him
-// is negative, he rides to the right); front = drawn over him
-const TAP_MIST = [
-  { img: 'mist-3', x: -1.15, y: -0.3, w: 3.0, op: 0.9, front: false },
-  { img: 'mist-1', x: -0.45, y: -0.42, w: 2.3, op: 0.75, front: false },
-  { img: 'mist-5', x: 0.35, y: -0.2, w: 2.0, op: 0.5, front: false },
-  { img: 'mist-6', x: -0.5, y: 0.02, w: 1.5, op: 0.7, front: true },
-  { img: 'mist-4', x: 0.1, y: 0.1, w: 1.2, op: 0.45, front: true },
-];
+// the snow dust his board throws up on the rail. Each puff is a particle that lives in the page,
+// not on him: it is born under his board with part of his speed (the air he drags along), is
+// braked by the air, lifted and stirred by the eddies of his wake, swells as it mixes with air,
+// leans into a light wind and thins out. Lengths are in his heights (H), times in seconds
+const DUST = {
+  per: 0.045, // one puff for every so much of H he travels
+  max: 150,
+  carry: 0.42, // part of his speed a new puff starts with
+  drag: 1.7, // how fast the air brakes it (1/s)
+  wind: [-0.16, -0.05], // the breeze it ends up drifting with (H/s): back along the line and a little up
+  lift: 0.34, // the first upward kick (H/s)
+  swirl: 0.55, // strength of the eddies (H/s²)
+  wake: 0.62, // reach of the air he pushes along, around his body
+  life: [1.6, 3.4],
+  size: [0.2, 0.36], // radius at birth
+  grow: 0.42, // radius gained per second
+  alpha: 0.8,
+};
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
 const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
@@ -338,6 +347,22 @@ export default function App() {
     };
     const tapTimer = window.setTimeout(loadTap, 2200);
     let tapDirty = false;
+    type Puff = { x: number; y: number; vx: number; vy: number; r: number; age: number; life: number; spr: number; rot: number; spin: number; seed: number; front: boolean };
+    const dust: Puff[] = [];
+    let dustAt: { x: number; y: number; t: number; s: number; vx: number; vy: number; owed: number } | null = null;
+    // small copies of three mist pictures: a hundred soft puffs a frame must be cheap to draw
+    const dustSprites: HTMLCanvasElement[] = [];
+    const dustSprite = (k: number) => {
+      if (!dustSprites[k]) {
+        const pic = mistPics[['mist-1', 'mist-3', 'mist-6'][k]];
+        if (!pic) return null;
+        const c = document.createElement('canvas');
+        c.width = 224; c.height = 140;
+        c.getContext('2d')!.drawImage(pic, 0, 0, 224, 140);
+        dustSprites[k] = c;
+      }
+      return dustSprites[k];
+    };
     // the top edge of the first line's letters, column by column (with the dot of Ż and the
     // accent of Ć), measured with the layout: top[i] is the page y of the highest ink at x0 + i*dx
     let tapLine = { left: 0, right: 0, fs: 0, x0: 0, dx: 1, top: new Float32Array(0) };
@@ -836,6 +861,8 @@ export default function App() {
         const pic = tapFrames[fi];
         if (!on || !pic) {
           if (tapDirty) { fresh(fxTap.current, vw, vh, 1); tapDirty = false; }
+          dust.length = 0;
+          dustAt = null;
         } else {
           tapDirty = true;
           const ctx = fresh(fxTap.current, vw, vh, Math.min(window.devicePixelRatio || 1, 2));
@@ -871,25 +898,100 @@ export default function App() {
             y = rest(sx1) + (vh - rest(sx1) + M.h * K * 0.2) * v * v;
             tilt = 0.25 * v;
           }
-          // snow mist that travels with him while he slides: it rises as he lands, trails behind
-          // his board and thins out as he drops off the end (it rolls a little with the scroll)
-          const dust = smooth(ramp(s, TAP_S[0] - 0.02, TAP_S[0] + 0.07)) * (1 - smooth(ramp(s, TAP_S[1] - 0.02, TAP_S[1] + 0.1)));
-          const puff = (p: (typeof TAP_MIST)[number], k: number) => {
-            const pic2 = mistPics[p.img];
-            if (!pic2 || dust <= 0.003) return;
-            const w = p.w * H * (0.92 + 0.08 * Math.sin(s * 34 + k * 2.1));
-            ctx.globalAlpha = Math.min(1, p.op * dust);
-            ctx.drawImage(pic2, x + (p.x + 0.05 * Math.sin(s * 23 + k * 1.7)) * H - w / 2, y + (p.y + 0.03 * Math.cos(s * 29 + k)) * H - (w * MIST_AR) / 2, w, w * MIST_AR);
-            ctx.globalAlpha = 1;
+          // ---- the snow dust (see DUST)
+          const nowS = performance.now() / 1000;
+          const dt = dustAt ? Math.min(0.05, Math.max(0, nowS - dustAt.t)) : 0;
+          // his speed over the page, smoothed (the scroll comes in steps)
+          let rvx = 0;
+          let rvy = 0;
+          if (dustAt && dt > 0) {
+            const kq = Math.min(1, dt * 12);
+            rvx = dustAt.vx + ((x - dustAt.x) / dt - dustAt.vx) * kq;
+            rvy = dustAt.vy + ((y - dustAt.y) / dt - dustAt.vy) * kq;
+          }
+          const onRail = s >= TAP_S[0] && s < TAP_S[1];
+          const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+          const born = (bx: number, by: number, pvx: number, pvy: number, big = 1) => {
+            if (dust.length >= DUST.max) dust.shift();
+            dust.push({ x: bx, y: by, vx: pvx, vy: pvy, r: rnd(DUST.size[0], DUST.size[1]) * H * big, age: 0, life: rnd(DUST.life[0], DUST.life[1]),
+              spr: Math.floor(Math.random() * 3), rot: rnd(0, 6.28), spin: rnd(-0.7, 0.7), seed: rnd(0, 100), front: Math.random() < 0.3 });
           };
-          TAP_MIST.forEach((p, k) => { if (!p.front) puff(p, k); });
+          if (!stillRef.current && dustAt && dt > 0) {
+            // he lands: the snow on the letters bursts out to both sides
+            if (dustAt.s < TAP_S[0] && onRail) {
+              for (let k = 0; k < 16; k++) {
+                const side = k % 2 ? 1 : -1;
+                born(x + rnd(-0.25, 0.3) * H, y - rnd(0, 0.05) * H, rvx * 0.3 + side * rnd(0.3, 1.1) * H, -rnd(0.15, 0.75) * H, 1.15);
+              }
+            }
+            // on the rail: a puff for every bit of way, from under the board, most at its tail
+            if (onRail) {
+              let owed = dustAt.owed + Math.hypot(x - dustAt.x, y - dustAt.y) / (DUST.per * H) + dt * 1.2; // (+ a breath of it even when he stands)
+              const sp = Math.hypot(rvx, rvy);
+              for (; owed >= 1; owed--) {
+                const back = Math.random() ** 0.6; // 0 = under his front boot, 1 = the tail
+                born(x - Math.sign(rvx || 1) * back * 0.36 * H + rnd(-0.05, 0.05) * H, y - rnd(0, 0.05) * H,
+                  rvx * DUST.carry * rnd(0.6, 1.2) + rnd(-0.12, 0.12) * H, rvy * 0.3 - (DUST.lift * rnd(0.4, 1.3) * H) * (0.35 + Math.min(1, sp / (2 * H))));
+              }
+              dustAt.owed = owed;
+            }
+            const bx0 = x;
+            const by0 = y - 0.42 * H; // the middle of his body
+            const sp = Math.hypot(rvx, rvy);
+            for (let k = dust.length - 1; k >= 0; k--) {
+              const q = dust[k];
+              q.age += dt;
+              if (q.age >= q.life) { dust.splice(k, 1); continue; }
+              // the air brakes it down to the breeze
+              const br = 1 - Math.exp(-DUST.drag * dt);
+              q.vx += (DUST.wind[0] * H - q.vx) * br;
+              q.vy += (DUST.wind[1] * H - q.vy) * br;
+              // eddies: a slowly turning field, so neighbours curl together instead of jittering
+              const ph = q.seed + nowS * 0.9;
+              q.vx += Math.sin(q.y / (0.33 * H) + ph) * DUST.swirl * H * dt;
+              q.vy += Math.cos(q.x / (0.41 * H) + ph * 1.3) * DUST.swirl * 0.7 * H * dt;
+              // his wake: the air around him moves with him and pushes what is in his way aside
+              const dx = q.x - bx0;
+              const dy = q.y - by0;
+              const d = Math.hypot(dx, dy) || 1;
+              const near = Math.max(0, 1 - d / (DUST.wake * H));
+              if (near > 0 && sp > 1) {
+                const pull = near * near * Math.min(1, dt * 5);
+                q.vx += (rvx * 0.85 - q.vx) * pull + (dx / d) * sp * near * dt * 1.6;
+                q.vy += (rvy * 0.85 - q.vy) * pull + (dy / d - 0.4) * sp * near * dt * 1.6;
+              }
+              q.x += q.vx * dt;
+              q.y += q.vy * dt;
+              q.r += DUST.grow * H * dt * (1 - 0.5 * q.age / q.life);
+              q.rot += q.spin * dt;
+            }
+          }
+          dustAt = { x, y, t: nowS, s, vx: rvx, vy: rvy, owed: dustAt ? dustAt.owed : 0 };
+          const drawDust = (front: boolean) => {
+            for (const q of dust) {
+              if (q.front !== front) continue;
+              const spr = dustSprite(q.spr);
+              if (!spr) continue;
+              const u = q.age / q.life;
+              const a = DUST.alpha * Math.min(1, q.age / 0.14) * (1 - u) ** 1.4;
+              if (a < 0.01) continue;
+              const w = q.r * 3.4;
+              ctx.save();
+              ctx.globalAlpha = a;
+              ctx.translate(q.x, q.y);
+              ctx.rotate(q.rot);
+              ctx.drawImage(spr, -w / 2, -w * 0.3125, w, w * 0.625);
+              ctx.restore();
+            }
+          };
+          drawDust(false);
           ctx.save();
           ctx.translate(x, y + H * 0.006); // the board presses into the letters a hair, no gap
           ctx.rotate(tilt); // (the frames themselves are already turned so that his board lies flat)
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(pic, -M.cx * K, -M.cy * K, M.w * K, M.h * K);
           ctx.restore();
-          TAP_MIST.forEach((p, k) => { if (p.front) puff(p, k); });
+          drawDust(true);
         }
       }
 
