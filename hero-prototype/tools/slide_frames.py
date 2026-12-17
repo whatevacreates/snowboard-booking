@@ -6,7 +6,8 @@ alone) and maskb/NNN.png (his board alone), made by slide_sam2.py and slide_vitm
 -> web/s-NN.webp + web/meta.json (w, h, contact x/y of each file; air = not yet on the rail)"""
 import cv2, numpy as np, json, os, sys
 from PIL import Image
-FR = list(range(87, 120, 2)); LAND = 95; OUT = 0.62   # (in 85 he is still half out of the picture)
+FR = list(range(87, 120, 2)); LAND = 95; OUT = 0.62
+LAY = False   # lay the landing frame's board under his boots on the rail? No: SAM 2 tracks his own board whole (nose and tail) in every frame, and the laid one came out too long once he turns   # (in 85 he is still half out of the picture)
 os.makedirs('web', exist_ok=True)
 def load(i):
     f = cv2.imread(f'full/{i:03d}.jpg').astype(np.float32); a = cv2.imread(f'mask2/{i:03d}.png', 0).astype(np.float32) / 255
@@ -42,16 +43,16 @@ ba = a95 * np.maximum(np.clip((pe + 60 * s95) / (8 * s95), 0, 1), cv2.imread(f'm
 m95 = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c]) + np.array([k, -1]) / np.hypot(1, k) * 16 * s95  # on its top face, between his boots
 meta = []; CAN = 1500
 for n, i in enumerate(FR):
-    f, a, ar = D[i]; k, c, s, xl, xr, _ = L[i]; rgba = np.dstack([f, (ar if i > LAND else a) * 255])
+    f, a, ar = D[i]; k, c, s, xl, xr, _ = L[i]; rgba = np.dstack([f, (ar if LAY and i > LAND else a) * 255])
     if i != LAND:
         fwi = FW[i] if i in FW else xr - xl; ai = A[i] if i in A else ang[i]
         q = size[i] / size[LAND]   # the board keeps its length against him (by the width of his stance it shrank as he turned, and its tail went under his boot)
         th = np.radians(ai - ang[LAND]); mi = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c])
         R = q * np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]]); T = mi - R @ m95
         pw = cv2.warpAffine(prop, np.hstack([R, T[:, None]]).astype(np.float32), (1080, 1920), flags=cv2.INTER_LINEAR)
-        pa = pw[..., 3:] / 255 * (i > LAND); ra = rgba[..., 3:] / 255; oa = ra + pa * (1 - ra)   # (in the air his own board shows whole: nothing laid)
+        pa = pw[..., 3:] / 255 * (LAY and i > LAND); ra = rgba[..., 3:] / 255; oa = ra + pa * (1 - ra)   # (in the air his own board shows whole: nothing laid)
         rgb = (rgba[..., :3] * ra + pw[..., :3] * pa * (1 - ra)) / np.maximum(oa, 1e-4); rgba = np.dstack([rgb, oa * 255])
-        con = mi + np.array([-k, 1]) / np.hypot(1, k) * 16 * s95 * q   # the underside of the laid board
+        con = mi + np.array([-k, 1]) / np.hypot(1, k) * 16 * s95 * q * LAY   # the underside of the laid board (or of his own: the line itself)
         rot = A[i] if i in A else ang[LAND] * (n / max(1, len(air)))   # in the air he turns into the angle he lands at
     else:
         con = np.array([(xl + xr) / 2, k * (xl + xr) / 2 + c]); rot = A[i]

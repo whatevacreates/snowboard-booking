@@ -105,7 +105,7 @@ const COPY_OFF = (JUMP[1] * (APEX + 3)) / (JUMP_FRAMES - 1);
 const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
-const TAP_SIZE = { wide: 0.5, phone: 0.65 }; // his size, as a part of the tallest he could be above the line he rides (on a phone half would leave him 60 px tall)
+const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the tallest he could be above the line he rides (a phone gets a little more, or he is a speck)
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
 const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
@@ -806,7 +806,7 @@ export default function App() {
             // ollie in from beyond the left edge, down onto the first letter
             const v = easeOut(s / TAP_S[0]);
             x = mix(-M.w * K * 0.6, sx0, v);
-            y = rest(sx0) - fs * 1.1 * Math.sin(Math.PI * 0.5 * (1 + v)) * (1 - v) - fs * 0.25 * (1 - v);
+            y = rest(sx0) - fs * 0.45 * Math.sin(Math.PI * 0.5 * (1 + v)) * (1 - v) - fs * 0.1 * (1 - v); // a low ollie: he comes in just over half a letter above the line
           } else if (s < TAP_S[1]) {
             x = mix(sx0, sx1, (s - TAP_S[0]) / (TAP_S[1] - TAP_S[0]));
             y = rest(x);
