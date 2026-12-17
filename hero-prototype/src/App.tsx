@@ -470,7 +470,7 @@ export default function App() {
       // between the text and the arrow
       const pFs = Math.min(vw * 0.175, vh * 0.078); // the headline's size
       const pHead = Math.max(vh * 0.095, 70); // its top: clear of the button
-      const pText = pHead + 3 * pFs + vw * 0.035; // the text's top
+      const pText = pHead + 2.8 * pFs + vw * 0.02; // (three lines at --lh-head) // the text's top
       const pZone = pText + phoneIntroH + vw * 0.035; // the picture starts here
       const pBase = Math.min(vh * 0.85, vh - 112); // the W's base at the lowest: above the arrow (a phone shows the arrow without the word SCROLL)
       const H = W_GROW * (narrow
