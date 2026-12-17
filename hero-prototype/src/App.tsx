@@ -110,10 +110,10 @@ const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the talle
 // loose snow ahead of itself and sheds it low, and drifting snow travels in a layer close to the
 // surface. So each puff is a flat streak that lives in the page, not on him: it is born under his
 // board with half his speed (the board shoves it), slides on along the line, is braked by the
-// air and by the breeze against him, stretches a little and thins out. Almost no rise, no bursts.
+// air and by the breeze against him, stretches a little and thins out. Almost no rise, no bursts. It is only a hint of snow: few puffs, small and faint.
 // Lengths are in his heights (H), times in seconds
 const DUST = {
-  per: 0.04, // one puff for every so much of H he travels
+  per: 0.11, // one puff for every so much of H he travels
   max: 150,
   carry: 0.5, // part of his speed a new puff starts with: shoved along, then left behind
   drag: 2.8, // how fast the air brakes it (1/s)
@@ -121,10 +121,10 @@ const DUST = {
   lift: 0.03, // the little it rises at birth (H/s)
   swirl: 0.1, // ripples in the stream (H/s²), along the line far more than across it
   wake: 0.5, // reach of the air he pushes along, around his board
-  life: [0.7, 1.7],
-  size: [0.13, 0.22], // half its height at birth; it is over three times as long as high
+  life: [0.5, 1.1],
+  size: [0.07, 0.12], // half its height at birth; it is over three times as long as high
   grow: 0.07, // height gained per second
-  alpha: 0.9,
+  alpha: 0.45,
 };
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
@@ -921,7 +921,7 @@ export default function App() {
           if (!stillRef.current && dustAt && dt > 0) {
             // he lands: the board shoves the snow on the letters out to both sides, low
             if (dustAt.s < TAP_S[0] && onRail) {
-              for (let k = 0; k < 10; k++) {
+              for (let k = 0; k < 3; k++) {
                 const side = k % 2 ? 1 : -1;
                 born(x + rnd(-0.2, 0.25) * H, y - rnd(0, 0.04) * H, rvx * 0.4 + side * rnd(0.3, 0.9) * H, -rnd(0, 0.04) * H);
               }
