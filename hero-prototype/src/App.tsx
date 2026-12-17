@@ -106,6 +106,15 @@ const TAP_BEAT = BEATS.findIndex((b) => b.tap);
 const TAP_T = [0.95, 1.17]; // in t: 1 is the end of the hero's scroll, the booking stretch follows
 const TAP_S = [0.14, 0.82]; // along s = 0..1: he lands on the line, he leaves it
 const TAP_SIZE = { wide: 0.4, phone: 0.52 }; // his size, as a part of the tallest he could be above the line he rides (a phone gets a little more, or he is a speck)
+// the mist around him on the rail, in his heights from the point under his board (x: behind him
+// is negative, he rides to the right); front = drawn over him
+const TAP_MIST = [
+  { img: 'mist-3', x: -1.15, y: -0.3, w: 3.0, op: 0.9, front: false },
+  { img: 'mist-1', x: -0.45, y: -0.42, w: 2.3, op: 0.75, front: false },
+  { img: 'mist-5', x: 0.35, y: -0.2, w: 2.0, op: 0.5, front: false },
+  { img: 'mist-6', x: -0.5, y: 0.02, w: 1.5, op: 0.7, front: true },
+  { img: 'mist-4', x: 0.1, y: 0.1, w: 1.2, op: 0.45, front: true },
+];
 const POW_FRAMES = 44;
 const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
 const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
@@ -862,12 +871,25 @@ export default function App() {
             y = rest(sx1) + (vh - rest(sx1) + M.h * K * 0.2) * v * v;
             tilt = 0.25 * v;
           }
+          // snow mist that travels with him while he slides: it rises as he lands, trails behind
+          // his board and thins out as he drops off the end (it rolls a little with the scroll)
+          const dust = smooth(ramp(s, TAP_S[0] - 0.02, TAP_S[0] + 0.07)) * (1 - smooth(ramp(s, TAP_S[1] - 0.02, TAP_S[1] + 0.1)));
+          const puff = (p: (typeof TAP_MIST)[number], k: number) => {
+            const pic2 = mistPics[p.img];
+            if (!pic2 || dust <= 0.003) return;
+            const w = p.w * H * (0.92 + 0.08 * Math.sin(s * 34 + k * 2.1));
+            ctx.globalAlpha = Math.min(1, p.op * dust);
+            ctx.drawImage(pic2, x + (p.x + 0.05 * Math.sin(s * 23 + k * 1.7)) * H - w / 2, y + (p.y + 0.03 * Math.cos(s * 29 + k)) * H - (w * MIST_AR) / 2, w, w * MIST_AR);
+            ctx.globalAlpha = 1;
+          };
+          TAP_MIST.forEach((p, k) => { if (!p.front) puff(p, k); });
           ctx.save();
           ctx.translate(x, y + H * 0.006); // the board presses into the letters a hair, no gap
           ctx.rotate(tilt); // (the frames themselves are already turned so that his board lies flat)
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(pic, -M.cx * K, -M.cy * K, M.w * K, M.h * K);
           ctx.restore();
+          TAP_MIST.forEach((p, k) => { if (p.front) puff(p, k); });
         }
       }
 
