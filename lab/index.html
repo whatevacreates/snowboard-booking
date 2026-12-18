@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gniazdo LAB · Ty wybierasz sprzęt, Wojtek go testuje</title>
+  <meta name="description" content="Wskaż deski, wiązania, buty, ciuchy i akcesoria, które Wojtek „Gniazdo” Pawlusiak ma przetestować" />
+  <meta name="theme-color" content="#2b445f" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="preload" as="font" href="../fonts/SCHABO-Condensed.otf" type="font/otf" crossorigin />
+  <link rel="stylesheet" href="./lab.css" />
+</head>
+<body>
+  <a class="skip" href="#zglos" data-t="skip">Przejdź do formularza</a>
+  <canvas class="snowfall" id="snowfall" aria-hidden="true"></canvas>
+
+  <!-- ===== top bar ===== -->
+  <header class="bar">
+    <a class="mark" href="#top" aria-label="Gniazdo LAB"><span>Gniazdo</span><i>LAB</i></a>
+    <nav class="nav" aria-label="Sekcje strony">
+      <a href="#jak" data-t="nav.jak">Jak to działa</a>
+      <a href="#kolejka" data-t="nav.rank">Kolejka</a>
+      <a href="#zasady" data-t="nav.rules">Zasady</a>
+      <a href="#etapy" data-t="nav.road">Etapy</a>
+      <a href="#faq" data-t="nav.faq">FAQ</a>
+    </nav>
+    <div class="bar__right">
+      <div class="lang" role="group" aria-label="Język / Language">
+        <button type="button" data-lang="pl" aria-pressed="true">PL</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="pill pill--line" href="#zglos"><span data-t="cta.short">Zgłoś sprzęt</span> <svg class="arr" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M16 1l4 4-4 4"/></svg></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ===== hero ===== -->
+    <section class="hero">
+      <div class="hero__tags">
+        <span class="tag tag--live"><i></i><span data-t="pill.b">Zgłoszenia otwarte</span></span>
+        <span class="tag" data-t="pill.s">Sezon 2026/27</span>
+      </div>
+      <h1 class="hero__title">
+        <span data-t="h1.1">Ty wybierasz sprzęt</span>
+        <span data-t="h1.2">Wojtek go testuje</span>
+      </h1>
+      <div class="hero__scene" aria-hidden="true">
+        <img class="hero__w" src="../images/w-float.webp" alt="" fetchpriority="high" />
+        <img class="hero__rider" src="../images/rider11/f-30.webp" alt="" />
+      </div>
+      <div class="hero__foot">
+        <p class="hero__lead" data-t="lead">Wskaż deski, wiązania, buty, kurtki i gogle, które chcesz zobaczyć w akcji. Wojtek pójdzie z Twoimi zgłoszeniami do marek, przetestuje sprzęt w górach i pokaże wyniki. Szczerze, z liczbami i z kodem <b>GNIAZDO</b> na koniec</p>
+        <div class="hero__ctas">
+          <a class="pill pill--solid" href="#zglos"><span data-t="cta.long">Zgłoś sprzęt w 60 sekund</span> <svg class="arr" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M16 1l4 4-4 4"/></svg></a>
+          <a class="link" href="#kolejka" data-t="nav.rank">Kolejka</a>
+        </div>
+        <p class="who"><img src="./avatar.webp" alt="" /><span data-t="who">Testuje Wojtek „Gniazdo” Pawlusiak</span></p>
+      </div>
+    </section>
+
+    <!-- ===== quick pick + live numbers ===== -->
+    <section class="quick" aria-labelledby="quick-h">
+      <div class="quick__head">
+        <h2 class="t-lead" id="quick-h" data-t="pick.h">Kliknij, co Wojtek ma sprawdzić</h2>
+        <p class="small" data-t="pick.p">Trafi prosto do Twojego zgłoszenia</p>
+      </div>
+      <div class="chips chips--quick" id="quick"></div>
+      <dl class="live">
+        <div><dt class="num" data-v="0" id="n-subs">0</dt><dd data-t="live.1">zgłoszeń</dd></div>
+        <div><dt class="num" data-v="0" id="n-prod">0</dt><dd data-t="live.2">produktów w kolejce</dd></div>
+        <div><dt class="num" data-v="0" id="n-brand">0</dt><dd data-t="live.3">marek</dd></div>
+      </dl>
+      <p class="demo" hidden data-demo>Podgląd: przykładowe dane</p>
+    </section>
+
+    <!-- ===== 01 how it works ===== -->
+    <section class="sec" id="jak">
+      <p class="eyebrow" data-t="e1">01 · Jak to działa</p>
+      <h2 class="headline" data-t="h.jak">Od zgłoszenia do wyniku testu</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="step__pic"><img src="../images/rider11/f-00.webp" alt="" loading="lazy" /></div>
+          <span class="step__n">01</span>
+          <h3 data-t="st1.h">Zgłaszasz</h3>
+          <p data-t="st1.p">Wybierasz kategorie i marki, wpisujesz modele albo wklejasz linki do produktów</p>
+        </li>
+        <li class="step">
+          <div class="step__pic"><img src="../images/rider10/f-30.webp" alt="" loading="lazy" /></div>
+          <span class="step__n">02</span>
+          <h3 data-t="st2.h">Społeczność głosuje</h3>
+          <p data-t="st2.p">Każde potwierdzone zgłoszenie dokłada głos. Kolejka pokazuje, na co czeka najwięcej osób</p>
+        </li>
+        <li class="step">
+          <div class="step__pic"><img src="../images/slide/s-08.webp" alt="" loading="lazy" /></div>
+          <span class="step__n">03</span>
+          <h3 data-t="st3.h">Wojtek idzie do marek</h3>
+          <p data-t="st3.p">Z liczbami w ręku: „412 osób chce zobaczyć test Twojej deski”. Prosi o sprzęt do testu, nie o recenzję na zamówienie</p>
+        </li>
+        <li class="step">
+          <div class="step__pic"><img src="../images/rider11/f-30.webp" alt="" loading="lazy" /></div>
+          <span class="step__n">04</span>
+          <h3 data-t="st4.h">Test i wyniki</h3>
+          <p data-t="st4.p">Ten sam protokół dla każdego produktu, ocena 0–10, porównanie z konkurencją i link do zakupu z kodem GNIAZDO</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ===== 02 the form ===== -->
+    <section class="sec sec--form" id="zglos">
+      <div class="form-intro">
+        <p class="eyebrow" data-t="e2">02 · Zgłoszenie</p>
+        <h2 class="headline" data-t="h.form">Co Wojtek ma przetestować?</h2>
+        <p class="body" data-t="form.p">Zaznacz tyle, ile chcesz. Wystarczy jedna kategoria albo jeden link. Im konkretniej, tym mocniejszy argument dla marki</p>
+        <ul class="ticks">
+          <li data-t="mini.1">Bez zakładania konta</li>
+          <li data-t="mini.2">Głos potwierdzasz e-mailem</li>
+        </ul>
+        <div class="tester">
+          <img src="./avatar.webp" alt="" loading="lazy" />
+          <div><b>Wojtek „Gniazdo” Pawlusiak</b><span data-t="tester.s">25 lat na desce: puch, park i ulica</span></div>
+        </div>
+      </div>
+
+      <form class="form" id="form" novalidate>
+        <fieldset class="fs">
+          <legend><span class="fs__n">1</span><span data-t="l1">Jaki sprzęt?</span></legend>
+          <div id="cats"></div>
+        </fieldset>
+
+        <fieldset class="fs">
+          <legend><span class="fs__n">2</span><span data-t="l2">Jakie marki?</span></legend>
+          <p class="small" data-t="brands.hint">Najczęściej wybierane. Brakuje Twojej? Wpisz ją niżej</p>
+          <div class="chips" id="brands"></div>
+          <div class="addrow">
+            <input id="brand-new" type="text" autocomplete="off" data-ta="placeholder:brand.ph|aria-label:brand.ph" placeholder="Wpisz markę, np. Korua" />
+            <button type="button" class="pill pill--line" id="brand-add" data-t="brand.add">Dodaj</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="fs">
+          <legend><span class="fs__n">3</span><span data-t="l3">Modele i linki</span> <em data-t="opt">opcjonalnie</em></legend>
+          <label class="field"><span data-t="models.l">Modele</span>
+            <textarea id="models" rows="3" data-ta="placeholder:models.ph" placeholder="Każdy model w nowej linii"></textarea>
+          </label>
+          <div class="field"><span data-t="links.l">Linki do produktów</span>
+            <p class="small" data-t="links.hint">Wklej link ze sklepu albo strony marki</p>
+            <div id="links"></div>
+            <button type="button" class="link" id="link-add" data-t="links.add">+ Kolejny link</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="fs">
+          <legend><span class="fs__n">4</span><span data-t="l4">O Tobie</span> <em data-t="opt">opcjonalnie</em></legend>
+          <div class="field"><span data-t="style.l">Jak jeździsz?</span><div class="chips" id="styles"></div></div>
+          <label class="field"><span data-t="level.l">Poziom</span><select id="level"></select></label>
+          <label class="field"><span data-t="notes.l">Co Wojtek ma sprawdzić szczególnie?</span>
+            <textarea id="notes" rows="2" data-ta="placeholder:notes.ph" placeholder=""></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset class="fs fs--last">
+          <legend><span class="fs__n">5</span><span data-t="l5">Potwierdź zgłoszenie</span></legend>
+          <div class="two">
+            <label class="field"><span data-t="nick.l">Imię lub ksywka</span><input id="nick" type="text" autocomplete="nickname" /></label>
+            <label class="field"><span><span data-t="email.l">E-mail</span> <em data-t="req">obowiązkowo</em></span><input id="email" type="email" autocomplete="email" required /></label>
+          </div>
+          <p class="small" data-t="email.h">Wyślemy Ci link do potwierdzenia</p>
+          <label class="check"><input id="consent" type="checkbox" /><span data-t="consent">Zapisz mnie na wyniki</span></label>
+          <p class="summary" id="summary" aria-live="polite"></p>
+          <p class="err" id="err" role="alert"></p>
+          <button class="pill pill--solid pill--big" type="submit" id="send"><span data-t="send">Wyślij zgłoszenie</span> <svg class="arr" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M16 1l4 4-4 4"/></svg></button>
+          <p class="legal small" data-t="legal">Wysyłając, zgadzasz się…</p>
+        </fieldset>
+      </form>
+
+      <div class="done" id="done" hidden tabindex="-1">
+        <p class="done__id" id="done-id"></p>
+        <h3 class="headline headline--mid" data-t="done.h">Prawie gotowe. Sprawdź skrzynkę</h3>
+        <p class="body" id="done-mail"></p>
+        <p class="body" data-t="done.p"></p>
+        <button type="button" class="pill pill--line" id="share" data-t="share">Udostępnij</button>
+      </div>
+    </section>
+
+    <!-- ===== 03 queue ===== -->
+    <section class="sec" id="kolejka">
+      <p class="eyebrow" data-t="e3">03 · Kolejka testów</p>
+      <h2 class="headline" data-t="h.rank">Na co czeka społeczność</h2>
+      <div class="ranks">
+        <div class="rank"><h3 class="label" data-t="r.kat">Kategorie</h3><ol id="r-kat"></ol></div>
+        <div class="rank"><h3 class="label" data-t="r.mar">Marki</h3><ol id="r-mar"></ol></div>
+        <div class="rank rank--prod"><h3 class="label" data-t="r.prod">Produkty</h3><ol id="r-prod"></ol></div>
+      </div>
+      <p class="small note" id="rank-note"></p>
+      <p class="demo" hidden data-demo>Podgląd: przykładowe dane</p>
+    </section>
+
+    <!-- ===== 04 rules: on the mountain ===== -->
+    <section class="rules" id="zasady">
+      <div class="rules__bg" aria-hidden="true">
+        <img class="rules__peaks" src="../images/peaks.webp" alt="" loading="lazy" />
+        <img class="rules__mist" src="../images/mist-2.webp" alt="" loading="lazy" />
+      </div>
+      <div class="rules__in">
+        <p class="eyebrow" data-t="e4">04 · Zasady</p>
+        <h2 class="headline" data-t="h.rules">Zasady uczciwego testu</h2>
+        <p class="body rules__sub" data-t="rules.sub"></p>
+        <ol class="rulelist">
+          <li><span data-t="rule1"></span></li>
+          <li><span data-t="rule2"></span></li>
+          <li><span data-t="rule3"></span></li>
+          <li><span data-t="rule4"></span></li>
+          <li><span data-t="rule5"></span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ===== 05 roadmap ===== -->
+    <section class="sec" id="etapy">
+      <p class="eyebrow" data-t="e5">05 · Etapy</p>
+      <h2 class="headline" data-t="h.road">Co dalej</h2>
+      <p class="body" data-t="road.sub"></p>
+      <ol class="road">
+        <li class="is-now"><span class="label" data-t="rd1.w">Teraz</span><h3 data-t="rd1.h"></h3><p data-t="rd1.p"></p></li>
+        <li><span class="label" data-t="rd2.w"></span><h3 data-t="rd2.h"></h3><p data-t="rd2.p"></p></li>
+        <li><span class="label" data-t="rd3.w"></span><h3 data-t="rd3.h"></h3><p data-t="rd3.p"></p></li>
+        <li><span class="label" data-t="rd4.w"></span><h3 data-t="rd4.h"></h3><p data-t="rd4.p"></p></li>
+        <li><span class="label" data-t="rd5.w"></span><h3 data-t="rd5.h"></h3><p data-t="rd5.p"></p></li>
+      </ol>
+    </section>
+
+    <!-- ===== 06 faq ===== -->
+    <section class="sec sec--faq" id="faq">
+      <p class="eyebrow" data-t="e6">06 · FAQ</p>
+      <h2 class="headline" data-t="h.faq">Pytania i odpowiedzi</h2>
+      <div class="faq">
+        <details><summary data-t="fq1.q"></summary><p data-t="fq1.a"></p></details>
+        <details><summary data-t="fq2.q"></summary><p data-t="fq2.a"></p></details>
+        <details><summary data-t="fq3.q"></summary><p data-t="fq3.a"></p></details>
+        <details><summary data-t="fq4.q"></summary><p data-t="fq4.a"></p></details>
+        <details id="faq-dane"><summary data-t="fq5.q"></summary><p data-t="fq5.a"></p></details>
+        <details><summary data-t="fq6.q"></summary><p><span data-t="fq6.a"></span> <a class="link" href="../" data-t="fq6.cta">Napisz do Wojtka</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== footer: the valley ===== -->
+  <footer class="foot">
+    <div class="foot__trees" aria-hidden="true"></div>
+    <h2 class="headline foot__bye" data-t="bye">Do zobaczenia na stoku</h2>
+    <a class="pill pill--solid" href="#zglos"><span data-t="cta.short">Zgłoś sprzęt</span> <svg class="arr" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M16 1l4 4-4 4"/></svg></a>
+    <p class="small foot__line"><span data-t="foot">Gniazdo LAB to projekt Wojtka „Gniazdo” Pawlusiaka</span> · <a href="../" data-t="foot.train">Treningi z Wojtkiem</a></p>
+  </footer>
+
+  <!-- phones: your pick, always one tap away -->
+  <div class="mbar" id="mbar" hidden>
+    <span id="mbar-txt"></span>
+    <a class="pill pill--solid" href="#zglos" id="mbar-go"></a>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <button type="button" class="snowbtn" id="snowbtn" data-ta="aria-label:snow.l" aria-pressed="false">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><path id="ring" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" /></defs>
+      <text><textPath href="#ring" id="snowtxt">SNOW OFF · SNOW OFF · </textPath></text>
+      <g class="flake"><path d="M50 36v28M38 43l24 14M38 57l24-14" /></g>
+    </svg>
+  </button>
+
+  <script src="./i18n.js"></script>
+  <script src="./lab.js"></script>
+</body>
+</html>
