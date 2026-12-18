@@ -54,7 +54,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip:focus { left: 8px; }
 
 /* falling snow behind everything (same idea as the hero's snow layer) */
-.snowfall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.snowfall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; } /* in front, like the main site */
 main, .foot { position: relative; z-index: 1; }
 
 /* ---------- type ---------- */

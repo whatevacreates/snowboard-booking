@@ -48,15 +48,15 @@ def light(h):
 
 big_l = light(drift * 60 + mid * 10)
 fine_l = light(crust * 1.0 + lumps * 1.2)
-L = 0.68 + 0.55 * (big_l - big_l.mean()) + 0.4 * (fine_l - fine_l.mean())
+L = 0.9 + 0.32 * (big_l - big_l.mean()) + 0.1 * (fine_l - fine_l.mean())
 # little cavities between grains stay blue (ambient occlusion)
 ao = cv2.GaussianBlur(crust, (0, 0), 2.5) - crust
-L -= 0.12 * np.clip(ao, 0, None)
+L -= 0.03 * np.clip(ao, 0, None)
 L = np.clip(L, 0, 1.15)
 
 # colour ramp taken from the reference: deep shade blue -> pale blue -> white
 ramp_x = np.array([0.0, 0.35, 0.7, 1.0, 1.15], np.float32)
-ramp = np.array([[176, 150, 118], [214, 196, 176], [240, 232, 224], [253, 251, 249], [255, 255, 255]], np.float32)  # BGR
+ramp = np.array([[200, 182, 160], [228, 218, 206], [247, 242, 238], [252, 249, 247], [255, 255, 255]], np.float32)  # BGR, main site's whites and mist blue
 img = np.zeros((H, W, 3), np.float32)
 for c in range(3):
     img[..., c] = np.interp(L, ramp_x, ramp[:, c])
@@ -64,7 +64,7 @@ for c in range(3):
 # sparkle: single ice crystals catching the sun on lit faces
 sp = (rng.random((H, W)) > 0.9985) & (fine_l > np.percentile(fine_l, 70))
 spk = cv2.GaussianBlur(sp.astype(np.float32), (0, 0), 0.55) * 3.5
-img += spk[..., None] * np.array([40, 40, 40], np.float32)
+img += spk[..., None] * np.array([12, 12, 12], np.float32)
 
 # ---- objects
 layer = np.zeros((H, W, 3), np.float32); alpha = np.zeros((H, W), np.float32)
@@ -158,11 +158,11 @@ def tree_shadow(bx, by, Hh, blur):
     mapx = v + sil.shape[1] / 2
     sh = cv2.remap(sil, mapx.astype(np.float32), mapy.astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
     sh = cv2.GaussianBlur(sh, (0, 0), blur)
-    np.maximum(shadow, sh * 0.95, out=shadow)
+    np.maximum(shadow, sh * 0.7, out=shadow)
 
 # long shadows of spruces standing just outside the frame (top-left and left)
 for (fx, fy, fh) in [(-0.03, 0.05, 0.55), (0.10, -0.06, 0.42), (-0.05, 0.45, 0.38)]:
-    tree_shadow(fx * W, fy * H, int(fh * max(W, H)), max(W, H) * 0.004)
+    tree_shadow(fx * W, fy * H, int(fh * max(W, H)), max(W, H) * 0.009)
 
 # a few tall spruces at the corners, cropped by the frame and soft (close to the lens)
 corners = [(-0.02, -0.05, 0.14), (1.03, 1.06, 0.15)]
@@ -175,13 +175,15 @@ for (fx, fy, fr) in corners:
 
 
 # shadows on snow are blue, not grey
-s = np.clip(shadow, 0, 1)[..., None] * 0.45
+s = np.clip(shadow, 0, 1)[..., None] * 0.32
 img = img * (1 - s) + img * np.array([0.78, 0.70, 0.60], np.float32) * s
 img = img * (1 - alpha[..., None]) + layer * alpha[..., None]
+# the main site's cold haze over everything
+img = img * 0.9 + np.array([252, 249, 247], np.float32) * 0.1
 # lens: slight vignette and film grain
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-v = 1 - 0.07 * (((xx / W - 0.5) ** 2 + (yy / H - 0.5) ** 2) * 2.2)
+v = 1 - 0.03 * (((xx / W - 0.5) ** 2 + (yy / H - 0.5) ** 2) * 2.2)
 img *= v[..., None]
-img += rng.normal(0, 1.6, (H, W, 1)).astype(np.float32)
+img += rng.normal(0, 0.8, (H, W, 1)).astype(np.float32)
 cv2.imwrite(out, np.clip(img, 0, 255).astype(np.uint8))
 print('ok')

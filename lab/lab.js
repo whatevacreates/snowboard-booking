@@ -259,78 +259,18 @@
     });
   } else counted = true;
 
-  /* ---------- falling snow (SNOW OFF stops it, like on the main site) ---------- */
-  var cv = $('#snowfall'), cx = cv.getContext('2d'), flakes = [], running = !reduced, raf;
+  /* ---------- falling snow: the main site's snowfall (snow.js); SNOW OFF stops it, like on the main site ---------- */
+  var running = !reduced, flakesCtl = null;
   try { if (localStorage.getItem('gniazdo-lab-snow') === 'off') running = false; } catch (e) {}
-  function size() {
-    var dpr = Math.min(2, devicePixelRatio || 1);
-    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.round(innerWidth * innerHeight / 14000);
-    flakes = Array.from({ length: n }, function () {
-      return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: .8 + Math.random() * 2.2, s: .3 + Math.random() * .9, d: Math.random() * 6.28 };
-    });
-  }
-  function frame() {
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    cx.fillStyle = 'rgba(97,120,148,.35)';
-    for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i];
-      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .35;
-      if (f.y > innerHeight + 4) { f.y = -4; f.x = Math.random() * innerWidth; }
-      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
-    }
-    raf = requestAnimationFrame(frame);
-  }
+  if (!reduced && window.startSnow) flakesCtl = window.startSnow($('#snowfall'));
   function snow(on) {
     running = on;
-    cancelAnimationFrame(raf);
-    if (on) frame(); else cx.clearRect(0, 0, innerWidth, innerHeight);
-    if (typeof wind === 'function') wind(on);
+    if (flakesCtl) flakesCtl.setStill(!on);
     $('#snowbtn').setAttribute('aria-pressed', String(!on));
     $('#snowtxt').textContent = T(on ? 'snow.off' : 'snow.on');
     try { localStorage.setItem('gniazdo-lab-snow', on ? 'on' : 'off'); } catch (e) {}
   }
-  size(); addEventListener('resize', size);
   $('#snowbtn').addEventListener('click', function () { snow(!running); });
-
-  /* ---------- wind over the snow in the hero: spindrift running along the ground ----------
-     seen from above, so the grains slide across the picture (along the wind ripples), they don't fall */
-  var wc = $('#wind'), wx = wc.getContext('2d'), grains = [], gust = 0, wraf, hero = $('.hero');
-  var WIND = { x: 0.94, y: -0.34 };
-  function wsize() {
-    var dpr = Math.min(2, devicePixelRatio || 1), r = hero.getBoundingClientRect();
-    wc.width = r.width * dpr; wc.height = r.height * dpr; wx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.round(r.width * r.height / 2600);
-    grains = Array.from({ length: n }, function () { return seed({}, r, true); });
-  }
-  function seed(g, r, anywhere) {
-    // grains travel in loose ribbons, the way drifting snow does
-    g.band = Math.floor(Math.random() * 7);
-    g.x = anywhere ? Math.random() * r.width : -20 - Math.random() * 200;
-    g.y = anywhere ? Math.random() * r.height : (g.band + Math.random()) / 7 * r.height * 1.3;
-    g.v = 1.2 + Math.random() * 2.4; g.l = 3 + Math.random() * 9; g.a = .25 + Math.random() * .45;
-    g.w = Math.random() * 6.28;
-    return g;
-  }
-  function wframe(t) {
-    var r = { width: wc.width / Math.min(2, devicePixelRatio || 1), height: wc.height / Math.min(2, devicePixelRatio || 1) };
-    wx.clearRect(0, 0, r.width, r.height);
-    gust = .55 + .45 * Math.sin(t / 2300) * Math.sin(t / 900 + 1);
-    for (var i = 0; i < grains.length; i++) {
-      var g = grains[i], sp = g.v * (.5 + gust);
-      g.w += .05;
-      g.x += WIND.x * sp; g.y += WIND.y * sp + Math.sin(g.w) * .3;
-      if (g.x > r.width + 30 || g.y < -30) seed(g, r, false);
-      var ex = g.x - WIND.x * g.l * (.4 + gust), ey = g.y - WIND.y * g.l * (.4 + gust);
-      wx.strokeStyle = 'rgba(120,150,190,' + (g.a * .35).toFixed(3) + ')';   // its little shadow on the snow
-      wx.lineWidth = 1.4; wx.beginPath(); wx.moveTo(ex + 2, ey + 1.4); wx.lineTo(g.x + 2, g.y + 1.4); wx.stroke();
-      wx.strokeStyle = 'rgba(255,255,255,' + g.a.toFixed(3) + ')';
-      wx.lineWidth = 1.2; wx.beginPath(); wx.moveTo(ex, ey); wx.lineTo(g.x, g.y); wx.stroke();
-    }
-    wraf = requestAnimationFrame(wframe);
-  }
-  function wind(on) { cancelAnimationFrame(wraf); if (on) wraf = requestAnimationFrame(wframe); else wx.clearRect(0, 0, wc.width, wc.height); }
-  wsize(); addEventListener('resize', wsize);
 
   /* ---------- start, and again on language change ---------- */
   function renderAll() {

@@ -4,7 +4,7 @@
    Zgodnie z resztą strony Wojtka: bez kropek na końcu nagłówków i krótkich tekstów. */
 (function () {
   'use strict';
-  var KEY = 'gniazdo-lab-lang';
+  var KEY = 'wp-lang'; // shared with the main site, so the choice carries over
 
   var S = {
     title: ['Gniazdo LAB · Ty wybierasz sprzęt, Wojtek go testuje', 'Gniazdo LAB · You pick the gear, Wojtek tests it'],
