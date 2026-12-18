@@ -5,7 +5,8 @@ Schabo + HK Grotesk Wide, #2b445f, snow, the W and Wojtek's cut-outs. Plain HTML
 
 - Live: `/lab/` next to the main site (the deploy workflow copies this folder to `_site/lab`)
 - Texts PL/EN: `i18n.js` (Polish first, `?lang=en` or the PL/EN switch)
-- Form, queue, snow: `lab.js`
+- Form, queue, snow, hero wind: `lab.js`
+- Hero: `gear.webp` (the flat-lay cut out of the blue photo, hotspots placed in % in index.html) on `snow-wide.webp` / `snow-tall.webp` (snow seen from above, rendered by `tools/snowtop.py`: wind-shaped drifts, spruces and rocks with long shadows). Re-render with `python3 tools/snowtop.py out.png 2400 1500 7` (needs numpy, opencv-python)
 - Fonts and pictures come from the main site (`../fonts`, `../images`), so preview it from the built site,
   not by opening the file: `cd hero-prototype && npm run build && cp -r ../lab dist/lab && npx vite preview`, then open /lab/
 

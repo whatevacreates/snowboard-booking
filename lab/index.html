@@ -34,37 +34,53 @@
   </header>
 
   <main id="top">
-    <!-- ===== hero ===== -->
+    <!-- ===== hero: the gear laid out on snow, seen from above ===== -->
     <section class="hero">
-      <div class="hero__tags">
-        <span class="tag tag--live"><i></i><span data-t="pill.b">Zgłoszenia otwarte</span></span>
-        <span class="tag" data-t="pill.s">Sezon 2026/27</span>
+      <div class="hero__snow" aria-hidden="true">
+        <picture>
+          <source media="(max-aspect-ratio: 4/5)" srcset="./snow-tall.webp" />
+          <img src="./snow-wide.webp" alt="" fetchpriority="high" />
+        </picture>
+        <canvas class="hero__wind" id="wind"></canvas>
       </div>
-      <h1 class="hero__title">
-        <span data-t="h1.1">Ty wybierasz sprzęt</span>
-        <span data-t="h1.2">Wojtek go testuje</span>
-      </h1>
-      <div class="hero__scene" aria-hidden="true">
-        <img class="hero__w" src="../images/w-float.webp" alt="" fetchpriority="high" />
-        <img class="hero__rider" src="../images/rider11/f-30.webp" alt="" />
-      </div>
-      <div class="hero__foot">
-        <p class="hero__lead" data-t="lead">Wskaż deski, wiązania, buty, kurtki i gogle, które chcesz zobaczyć w akcji. Wojtek pójdzie z Twoimi zgłoszeniami do marek, przetestuje sprzęt w górach i pokaże wyniki. Szczerze, z liczbami i z kodem <b>GNIAZDO</b> na koniec</p>
+
+      <div class="hero__text">
+        <div class="hero__tags">
+          <span class="tag tag--live"><i></i><span data-t="pill.b">Zgłoszenia otwarte</span></span>
+          <span class="tag" data-t="pill.s">Sezon 2026/27</span>
+        </div>
+        <h1 class="hero__title">
+          <span data-t="h1.1">Ty wybierasz sprzęt</span>
+          <span data-t="h1.2">Wojtek go testuje</span>
+        </h1>
+        <p class="hero__lead" data-t="lead">Wskaż deski, wiązania, buty, kurtki i gogle, które chcesz zobaczyć w akcji</p>
         <div class="hero__ctas">
           <a class="pill pill--solid" href="#zglos"><span data-t="cta.long">Zgłoś sprzęt w 60 sekund</span> <svg class="arr" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M16 1l4 4-4 4"/></svg></a>
           <a class="link" href="#kolejka" data-t="nav.rank">Kolejka</a>
         </div>
         <p class="who"><img src="./avatar.webp" alt="" /><span data-t="who">Testuje Wojtek „Gniazdo” Pawlusiak</span></p>
       </div>
+
+      <figure class="flat">
+        <div class="flat__set">
+          <img class="flat__img" src="./gear.webp" alt="" data-ta="alt:stol.alt" width="814" height="1169" />
+          <button type="button" class="hot" data-kat="wiazania" aria-pressed="false" style="--x:16.8%;--y:14.9%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="buty" aria-pressed="false" style="--x:53.6%;--y:14.9%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="gogle" aria-pressed="false" style="--x:16.8%;--y:35.7%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="kaski" aria-pressed="false" style="--x:52.3%;--y:36.1%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="deski" aria-pressed="false" style="--x:88.0%;--y:45.3%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="rekawice" aria-pressed="false" style="--x:18.2%;--y:55.2%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="glowa" aria-pressed="false" style="--x:54.1%;--y:59.6%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="lawinowe" aria-pressed="false" style="--x:61.1%;--y:74.5%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="kurtki" aria-pressed="false" style="--x:19.9%;--y:83.1%"><span class="hot__tip"></span></button>
+          <button type="button" class="hot" data-kat="kamery" aria-pressed="false" style="--x:61.1%;--y:87.9%"><span class="hot__tip"></span></button>
+        </div>
+        <figcaption class="small flat__cap" data-t="stol.cap">Kliknij sprzęt, który Wojtek ma przetestować. Trafi prosto do Twojego zgłoszenia</figcaption>
+      </figure>
     </section>
 
-    <!-- ===== quick pick + live numbers ===== -->
-    <section class="quick" aria-labelledby="quick-h">
-      <div class="quick__head">
-        <h2 class="t-lead" id="quick-h" data-t="pick.h">Kliknij, co Wojtek ma sprawdzić</h2>
-        <p class="small" data-t="pick.p">Trafi prosto do Twojego zgłoszenia</p>
-      </div>
-      <div class="chips chips--quick" id="quick"></div>
+    <!-- ===== live numbers ===== -->
+    <section class="quick" aria-label="Kolejka testów w liczbach" data-ta="aria-label:band">
       <dl class="live">
         <div><dt class="num" data-v="0" id="n-subs">0</dt><dd data-t="live.1">zgłoszeń</dd></div>
         <div><dt class="num" data-v="0" id="n-prod">0</dt><dd data-t="live.2">produktów w kolejce</dd></div>
@@ -200,6 +216,7 @@
       <div class="rules__bg" aria-hidden="true">
         <img class="rules__peaks" src="../images/peaks.webp" alt="" loading="lazy" />
         <img class="rules__mist" src="../images/mist-2.webp" alt="" loading="lazy" />
+        <img class="rules__rider" src="../images/rider11/f-30.webp" alt="" loading="lazy" />
       </div>
       <div class="rules__in">
         <p class="eyebrow" data-t="e4">04 · Zasady</p>

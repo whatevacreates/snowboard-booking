@@ -22,7 +22,6 @@
     ['g1', ['kurtki', 'spodnie', 'warstwy', 'rekawice', 'glowa']],
     ['g2', ['plecaki', 'ochraniacze', 'lawinowe', 'kamery', 'serwis', 'torby']]
   ];
-  var QUICK = ['deski', 'wiazania', 'buty', 'gogle', 'kaski', 'kurtki', 'rekawice', 'glowa', 'lawinowe', 'kamery'];
   var BRANDS = ['Burton', 'Jones', 'Lib Tech', 'GNU', 'Capita', 'Union', 'Salomon', 'Nitro', 'Ride', 'K2', 'Rome', 'Bataleon', 'YES.', 'Arbor', 'Nidecker', 'Flux', 'Head', 'ThirtyTwo', 'DC', 'Vans', '686', 'Volcom', 'Oakley', 'Anon', 'Smith', 'Dakine'];
   var STYLES = ['s0', 's1', 's2', 's3', 's4', 's5'];
   var LEVELS = ['p0', 'p1', 'p2', 'p3'];
@@ -50,7 +49,14 @@
       return '<div class="group"><p class="label">' + esc(T(g[0])) + '</p><div class="chips">' +
         g[1].map(function (k) { return chip(T('k.' + k), has(st.kat, k), 'data-kat="' + k + '"'); }).join('') + '</div></div>';
     }).join('');
-    $('#quick').innerHTML = QUICK.map(function (k) { return chip(T('k.' + k), has(st.kat, k), 'data-kat="' + k + '"'); }).join('');
+    // hotspots on the gear photo share the same state as the form's chips
+    $$('.hot').forEach(function (b, i) {
+      var k = b.dataset.kat;
+      b.style.setProperty('--i', i);
+      b.setAttribute('aria-pressed', has(st.kat, k));
+      b.setAttribute('aria-label', T('k.' + k));
+      b.querySelector('.hot__tip').textContent = T('k.' + k);
+    });
   }
   function renderBrands() {
     $('#brands').innerHTML = BRANDS.concat(st.extra).map(function (b) { return chip(b, has(st.mar, b), 'data-mar="' + esc(b) + '"'); }).join('');
@@ -69,12 +75,12 @@
   }
 
   document.addEventListener('click', function (e) {
-    var c = e.target.closest('.chip');
+    var c = e.target.closest('.chip, .hot');
     if (c) {
       if (c.dataset.kat) {
         var on = flip(st.kat, c.dataset.kat);
         $$('[data-kat="' + c.dataset.kat + '"]').forEach(function (x) { x.setAttribute('aria-pressed', on); });
-        if (c.closest('#quick')) toast(T(on ? 'toast.add' : 'toast.del').replace('{x}', T('k.' + c.dataset.kat)));
+        if (c.classList.contains('hot')) toast(T(on ? 'toast.add' : 'toast.del').replace('{x}', T('k.' + c.dataset.kat)));
       } else if (c.dataset.mar) {
         c.setAttribute('aria-pressed', flip(st.mar, c.dataset.mar));
       } else if (c.dataset.styl) {
@@ -279,12 +285,52 @@
     running = on;
     cancelAnimationFrame(raf);
     if (on) frame(); else cx.clearRect(0, 0, innerWidth, innerHeight);
+    if (typeof wind === 'function') wind(on);
     $('#snowbtn').setAttribute('aria-pressed', String(!on));
     $('#snowtxt').textContent = T(on ? 'snow.off' : 'snow.on');
     try { localStorage.setItem('gniazdo-lab-snow', on ? 'on' : 'off'); } catch (e) {}
   }
   size(); addEventListener('resize', size);
   $('#snowbtn').addEventListener('click', function () { snow(!running); });
+
+  /* ---------- wind over the snow in the hero: spindrift running along the ground ----------
+     seen from above, so the grains slide across the picture (along the wind ripples), they don't fall */
+  var wc = $('#wind'), wx = wc.getContext('2d'), grains = [], gust = 0, wraf, hero = $('.hero');
+  var WIND = { x: 0.94, y: -0.34 };
+  function wsize() {
+    var dpr = Math.min(2, devicePixelRatio || 1), r = hero.getBoundingClientRect();
+    wc.width = r.width * dpr; wc.height = r.height * dpr; wx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.round(r.width * r.height / 2600);
+    grains = Array.from({ length: n }, function () { return seed({}, r, true); });
+  }
+  function seed(g, r, anywhere) {
+    // grains travel in loose ribbons, the way drifting snow does
+    g.band = Math.floor(Math.random() * 7);
+    g.x = anywhere ? Math.random() * r.width : -20 - Math.random() * 200;
+    g.y = anywhere ? Math.random() * r.height : (g.band + Math.random()) / 7 * r.height * 1.3;
+    g.v = 1.2 + Math.random() * 2.4; g.l = 3 + Math.random() * 9; g.a = .25 + Math.random() * .45;
+    g.w = Math.random() * 6.28;
+    return g;
+  }
+  function wframe(t) {
+    var r = { width: wc.width / Math.min(2, devicePixelRatio || 1), height: wc.height / Math.min(2, devicePixelRatio || 1) };
+    wx.clearRect(0, 0, r.width, r.height);
+    gust = .55 + .45 * Math.sin(t / 2300) * Math.sin(t / 900 + 1);
+    for (var i = 0; i < grains.length; i++) {
+      var g = grains[i], sp = g.v * (.5 + gust);
+      g.w += .05;
+      g.x += WIND.x * sp; g.y += WIND.y * sp + Math.sin(g.w) * .3;
+      if (g.x > r.width + 30 || g.y < -30) seed(g, r, false);
+      var ex = g.x - WIND.x * g.l * (.4 + gust), ey = g.y - WIND.y * g.l * (.4 + gust);
+      wx.strokeStyle = 'rgba(120,150,190,' + (g.a * .35).toFixed(3) + ')';   // its little shadow on the snow
+      wx.lineWidth = 1.4; wx.beginPath(); wx.moveTo(ex + 2, ey + 1.4); wx.lineTo(g.x + 2, g.y + 1.4); wx.stroke();
+      wx.strokeStyle = 'rgba(255,255,255,' + g.a.toFixed(3) + ')';
+      wx.lineWidth = 1.2; wx.beginPath(); wx.moveTo(ex, ey); wx.lineTo(g.x, g.y); wx.stroke();
+    }
+    wraf = requestAnimationFrame(wframe);
+  }
+  function wind(on) { cancelAnimationFrame(wraf); if (on) wraf = requestAnimationFrame(wframe); else wx.clearRect(0, 0, wc.width, wc.height); }
+  wsize(); addEventListener('resize', wsize);
 
   /* ---------- start, and again on language change ---------- */
   function renderAll() {

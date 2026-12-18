@@ -121,39 +121,81 @@ main, .foot { position: relative; z-index: 1; }
 .lang button { border: 0; background: none; cursor: pointer; height: 36px; padding: 0 12px; border-radius: 99px; font-size: var(--t-label); font-weight: 700; letter-spacing: var(--caps); }
 .lang button[aria-pressed='true'] { background: var(--title); color: #fff; }
 
-/* ---------- hero: the headline, the W and Wojtek over it ---------- */
+/* ---------- hero: snow seen from above, the gear laid out on it ---------- */
 .hero {
   position: relative;
   min-height: 100svh;
-  padding: 110px var(--pad) 48px;
+  padding: 104px var(--pad) 56px;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  justify-items: center;
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: clamp(24px, 4vw, 72px);
   overflow: hidden;
+  isolation: isolate;
 }
-.hero__tags { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 22px; }
-.hero__title { position: relative; z-index: 3; font-family: var(--head); font-size: var(--headline); line-height: var(--lh-head); text-transform: uppercase; }
+.hero__snow { position: absolute; inset: 0; z-index: -1; }
+.hero__snow img { width: 100%; height: 100%; object-fit: cover; }
+.hero__wind { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero__snow::before { /* calm strip under the top bar */
+  content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 130px;
+  background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,0));
+}
+.hero__snow::after { /* fade into the white page below */
+  content: ''; position: absolute; inset: auto 0 0; height: 18%;
+  background: linear-gradient(rgba(255,255,255,0), var(--snow));
+}
+.hero__text { position: relative; display: grid; gap: 22px; justify-items: start; }
+.hero__text::before { /* soft white backing under the words, like the main site's text blocks */
+  content: ''; position: absolute; inset: -12% -14% -12% -30%; z-index: -1;
+  background: radial-gradient(closest-side, rgba(255,255,255,.88), rgba(255,255,255,0));
+  filter: blur(8px);
+}
+.hero__tags { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero__title { font-family: var(--head); font-size: calc(var(--headline) * .86); line-height: var(--lh-head); text-transform: uppercase; }
 .hero__title span { display: block; }
 .hero__title span + span { color: transparent; -webkit-text-stroke: 2px var(--title); }
-.hero__scene { position: relative; width: min(44vw, 62svh, 560px); margin-top: calc(var(--headline) * -.55); z-index: 1; }
-.hero__w { width: 100%; filter: drop-shadow(0 40px 50px rgba(43, 68, 95, .18)); animation: float 7s ease-in-out infinite; }
-.hero__rider {
-  position: absolute; z-index: 4; width: 46%; right: -14%; top: 4%;
-  filter: drop-shadow(0 24px 22px rgba(20, 30, 60, .28));
-  animation: jump 7s ease-in-out infinite;
-}
-@keyframes float { 50% { transform: translateY(-14px); } }
-@keyframes jump { 50% { transform: translate(-10px, -30px) rotate(-5deg); } }
-.hero__foot { position: relative; z-index: 3; display: grid; justify-items: center; gap: 18px; margin-top: -9svh; }
-.hero__lead { max-width: 52ch; padding: 18px 22px; border-radius: var(--r); background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(255,255,255,.75)); }
-.hero__ctas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.hero__lead { max-width: 40ch; }
+.hero__ctas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
 .who { display: flex; align-items: center; gap: 10px; font-size: var(--t-small); }
 .who img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--title); }
-.who { overflow: visible; }
+
+/* the flat-lay: one picture, ten hotspots placed in % of it */
+.flat { margin: 0; display: grid; gap: 14px; justify-items: center; }
+.flat__set { position: relative; height: min(78svh, 820px); aspect-ratio: 814 / 1169; }
+.flat__img {
+  width: 100%; height: 100%;
+  /* the same low sun as the trees: shadows fall to the bottom right, blue on snow */
+  filter: drop-shadow(10px 7px 6px rgba(70, 100, 150, .32)) drop-shadow(26px 17px 22px rgba(70, 100, 150, .2));
+}
+.hot {
+  position: absolute; left: var(--x); top: var(--y);
+  width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: #fff; color: var(--title);
+  box-shadow: 0 6px 18px rgba(30, 36, 81, .28);
+  transition: transform .2s cubic-bezier(.2, .7, .2, 1), background .2s, color .2s;
+}
+.hot::before, .hot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2.5px; margin: -1.25px 0 0 -8px; border-radius: 2px; background: currentColor; transition: transform .25s; }
+.hot::after { transform: rotate(90deg); }
+.hot:hover { transform: scale(1.12); }
+.hot::selection { background: none; }
+.hot[aria-pressed='true'] { background: var(--title); color: var(--lime); }
+.hot[aria-pressed='true']::before { width: 9px; margin: 1px 0 0 -8px; transform: rotate(45deg); }
+.hot[aria-pressed='true']::after { width: 16px; margin: -2px 0 0 -4px; transform: rotate(-50deg); }
+/* first visit: the plus signs breathe, one after another */
+.hot:not([aria-pressed='true']) { animation: ping 2.6s calc(var(--i, 0) * .18s) ease-out infinite; }
+@keyframes ping { 0% { box-shadow: 0 6px 18px rgba(30,36,81,.28), 0 0 0 0 rgba(255,255,255,.75); } 70%, 100% { box-shadow: 0 6px 18px rgba(30,36,81,.28), 0 0 0 16px rgba(255,255,255,0); } }
+.hot__tip {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 6px);
+  padding: 6px 12px; border-radius: 99px; background: var(--navy); color: #fff; white-space: nowrap;
+  font-size: 11px; font-weight: 700; letter-spacing: var(--caps); text-transform: uppercase;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.hot:hover .hot__tip, .hot:focus-visible .hot__tip { opacity: 1; transform: translate(-50%, 0); }
+.flat__cap { max-width: 34ch; text-align: center; padding: 6px 14px; border-radius: 99px; background: rgba(255,255,255,.8); backdrop-filter: blur(6px); }
 
 /* ---------- quick pick ---------- */
-.quick { padding: 40px var(--pad) 90px; display: grid; gap: 24px; justify-items: center; text-align: center; }
+.quick { padding: 10px var(--pad) 70px; display: grid; gap: 24px; justify-items: center; text-align: center; }
 .quick__head { display: grid; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips--quick { justify-content: center; max-width: 980px; }
@@ -262,6 +304,9 @@ textarea { resize: vertical; }
 .rules__bg { position: absolute; inset: 0; pointer-events: none; }
 .rules__peaks { position: absolute; left: 50%; bottom: 0; width: max(1300px, 115vw); max-width: none; transform: translateX(-50%); opacity: .95; }
 .rules__mist { position: absolute; left: 0; right: 0; bottom: -10%; width: 100%; height: 60%; object-fit: cover; opacity: .9; }
+.rules__rider { position: absolute; right: 6%; top: 14%; width: min(24vw, 300px); filter: drop-shadow(0 24px 22px rgba(20, 30, 60, .25)); animation: jump 7s ease-in-out infinite; }
+@keyframes jump { 50% { transform: translate(-10px, -26px) rotate(-5deg); } }
+@media (max-width: 1100px) { .rules__rider { top: auto; bottom: 2%; right: -4%; width: 40vw; opacity: .95; } }
 .rules__in { position: relative; display: grid; gap: 24px; max-width: 920px; margin: 0 auto; text-align: center; justify-items: center; }
 .rules__in::before { content: ''; position: absolute; inset: -60px -80px; z-index: -1; background: radial-gradient(closest-side, rgba(255,255,255,.92), rgba(255,255,255,0)); filter: blur(10px); }
 .rules__in .eyebrow { justify-content: center; }
@@ -322,6 +367,10 @@ textarea { resize: vertical; }
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .nav { display: none; }
+  .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .hero__text { justify-items: center; }
+  .hero__tags, .hero__ctas { justify-content: center; }
+  .flat__set { height: auto; width: min(560px, 82vw); }
   .steps { grid-template-columns: repeat(2, 1fr); }
   .road { grid-template-columns: 1fr; gap: 22px; }
   .road::before { left: 9px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; }
@@ -336,13 +385,12 @@ textarea { resize: vertical; }
 }
 @media (max-width: 699px) {
   :root { --headline: 17vw; }
+  .hero { padding-top: 92px; gap: 28px; }
+  .hero__title { font-size: var(--headline); }
+  .flat__set { width: 88vw; }
+  .hot { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
   .bar .pill--line { display: none; }
   .mark { font-size: 28px; }
-  .hero { padding-top: 92px; }
-  .hero__scene { width: 92vw; margin-top: -10vw; }
-  .hero__rider { width: 50%; right: -4%; }
-  .hero__foot { margin-top: -14%; }
-  .hero__scene { width: 86vw; }
   .live dt { font-size: 52px; }
   .steps { grid-template-columns: 1fr 1fr; gap: 12px; }
   .step__n { font-size: 44px; }
@@ -359,15 +407,3 @@ textarea { resize: vertical; }
   .rv { opacity: 1; transform: none; }
 }
 
-/* wide screens: the W alone in the middle, the text at its sides along the bottom (like the main site's cover) */
-@media (min-width: 1000px) {
-  .hero { height: 100svh; min-height: 680px; grid-template-rows: auto auto 1fr; }
-  .hero__scene { width: min(40vw, 56svh, 560px); }
-  .hero__foot {
-    position: absolute; left: max(var(--pad), 130px); right: var(--pad); bottom: clamp(28px, 5svh, 56px); margin: 0; /* clear of the SNOW OFF badge */
-    grid-template-columns: 1fr 1fr; align-items: end; justify-items: start; text-align: left; gap: 14px 40px;
-  }
-  .hero__lead { grid-column: 1; grid-row: 1; max-width: 30ch; padding: 0; background: none; font-size: var(--t-small); }
-  .who { grid-column: 1; grid-row: 2; }
-  .hero__ctas { grid-column: 2; grid-row: 1 / 3; justify-self: end; align-self: end; }
-}
