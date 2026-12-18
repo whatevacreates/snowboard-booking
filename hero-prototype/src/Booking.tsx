@@ -3,6 +3,7 @@ import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, where 
 import { BOOKING as B } from './booking-config';
 import { db, type Slot } from './firebase';
 import './booking-slots.css';
+import { EN, t } from './lang';
 
 /*
   The booking panel at the end of the scroll: the list of dates Wojtek announced
@@ -12,17 +13,29 @@ import './booking-slots.css';
   People can also skip the dates and just write. Wojtek confirms or moves the date himself.
 */
 
-const MONTHS_OF = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-const DAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+const MONTHS_OF_PL = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const DAYS_PL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+const MONTHS_OF = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : MONTHS_OF_PL;
+const DAYS = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : DAYS_PL;
+const TBC = t('godz. do ustalenia', 'time TBC');
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
-const hoursLabel = (h: number) => `${String(h).replace('.', ',')} h`;
+const hoursLabel = (h: number) => `${EN ? String(h) : String(h).replace('.', ',')} h`;
+/** the slot in words, on the page */
 const slotLabel = (s: Slot) => {
   const d = fromKey(s.date);
-  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS_OF[d.getMonth()]}, ${s.time || 'godzina do ustalenia'}, ${s.place}, ${hoursLabel(s.hours)}`;
+  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS_OF[d.getMonth()]}, ${s.time || t('godzina do ustalenia', 'time to be agreed')}, ${s.place}, ${hoursLabel(s.hours)}`;
 };
+/** the slot in words for Wojtek (his admin app and e-mails stay Polish) */
+const slotLabelPl = (s: Slot) => {
+  const d = fromKey(s.date);
+  return `${DAYS_PL[d.getDay()]}, ${d.getDate()} ${MONTHS_OF_PL[d.getMonth()]}, ${s.time || 'godzina do ustalenia'}, ${s.place}, ${String(s.hours).replace('.', ',')} h`;
+};
+type Opt = (typeof B.options)[number];
+const optName = (o: Opt) => (EN ? o.nameEn : o.name);
+const optPeople = (o: Opt) => (EN ? o.peopleEn : o.people);
 
 const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg viewBox="0 0 30 52" aria-hidden="true">
@@ -104,9 +117,9 @@ export default function Booking() {
   // total for a group and a length, from Wojtek's price list; null if the length isn't on it
   const priceOf = (o: (typeof B.options)[number], hours?: number) => (hours ? o.prices[Number(hours)] ?? null : null);
   const priceText = (o: (typeof B.options)[number]) => {
-    if (!slot) return `od ${o.prices[1]} zł / h`;
+    if (!slot) return t(`od ${o.prices[1]} zł / h`, `from ${o.prices[1]} zł / h`);
     const p = priceOf(o, slot.hours);
-    return p ? `${p} zł` : 'wycena u Wojtka';
+    return p ? `${p} zł` : t('wycena u Wojtka', 'price from Wojtek');
   };
   const daySlots = day ? byDay.get(key(day)) ?? [] : [];
   const slot = slots.find((s) => s.id === slotId) ?? null;
@@ -124,15 +137,16 @@ export default function Booking() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-      setError('Podaj imię i poprawny adres e-mail.');
+      setError(t('Podaj imię i poprawny adres e-mail.', 'Please enter your name and a valid email address.'));
       return;
     }
     setError('');
     setStatus('sending');
     const request = {
       slotId: slot ? slot.id : null,
-      slotLabel: slot ? slotLabel(slot) : '',
-      lesson: `${opt.name} (${opt.people})${slot ? ` · ${priceText(opt)}` : ''}`,
+      slotLabel: slot ? slotLabelPl(slot) : '',
+      // in Polish for Wojtek; "· EN" tells him to answer in English
+      lesson: `${opt.name} (${opt.people})${slot ? ` · ${priceOf(opt, slot.hours) ? `${priceOf(opt, slot.hours)} zł` : 'wycena u Wojtka'}` : ''}${EN ? ' · EN' : ''}`,
       name: form.name.trim().slice(0, 100),
       phone: form.phone.trim().slice(0, 40),
       email: form.email.trim().slice(0, 120),
@@ -158,8 +172,9 @@ export default function Booking() {
     } catch (err) {
       console.error(err);
       setStatus('error');
-      const reach = [B.contact.phone && `zadzwoń: ${B.contact.phone}`, B.contact.email && `napisz: ${B.contact.email}`].filter(Boolean).join(' albo ');
-      setError(`Nie udało się wysłać. Sprawdź internet i spróbuj jeszcze raz${reach ? `, albo ${reach}` : ''}.`);
+      const reach = [B.contact.phone && `${t('zadzwoń', 'call')}: ${B.contact.phone}`, B.contact.email && `${t('napisz', 'email')}: ${B.contact.email}`].filter(Boolean).join(t(' albo ', ' or '));
+      setError(t(`Nie udało się wysłać. Sprawdź internet i spróbuj jeszcze raz${reach ? `, albo ${reach}` : ''}.`,
+        `Couldn't send. Check your connection and try again${reach ? `, or ${reach}` : ''}.`));
     }
   };
 
@@ -174,17 +189,17 @@ export default function Booking() {
     <div className={`bk${open ? ' bk--day' : ''}`}>
       {!open && (
         <div className="cal">
-          <h2 className="cal__title"><span>Terminy</span> <span>Wojtka</span></h2>
+          <h2 className="cal__title">{EN ? <><span>Wojtek’s</span> <span>dates</span></> : <><span>Terminy</span> <span>Wojtka</span></>}</h2>
           {/* the facts as labels, like the ones printed on a can: 2 h, the two prices, the group size */}
           <ul className="cal__facts">
-            <li>Trening 2 h</li>
+            <li>{t('Trening 2 h', '2 h session')}</li>
             <li>Solo {B.options[0].prices[2]} zł</li>
             <li>Duo {B.options[1].prices[2]} zł</li>
-            <li>Grupy do 6 osób</li>
+            <li>{t('Grupy do 6 osób', 'Groups up to 6')}</li>
           </ul>
-          <p className="cal__lead">Wojtek wpisuje, gdzie i kiedy jeździ.<br />Wybierz termin i napisz do niego.</p>
-          {!loaded && <p className="dates__empty">Ładuję terminy…</p>}
-          {loaded && upcoming.length === 0 && <p className="dates__empty">Wojtek nie dodał jeszcze terminów.</p>}
+          <p className="cal__lead">{t(<>Wojtek wpisuje, gdzie i kiedy jeździ.<br />Wybierz termin i napisz do niego.</>, <>Wojtek posts where and when he rides.<br />Pick a date and write to him.</>)}</p>
+          {!loaded && <p className="dates__empty">{t('Ładuję terminy…', 'Loading dates…')}</p>}
+          {loaded && upcoming.length === 0 && <p className="dates__empty">{t('Wojtek nie dodał jeszcze terminów.', 'Wojtek hasn’t added any dates yet.')}</p>}
           {upcoming.length > 0 && (
             <ul className="dates">
               {upcoming.map((s) => {
@@ -192,15 +207,15 @@ export default function Booking() {
                 return (
                   <li key={s.id}>
                     <button type="button" className="date" disabled={s.taken} onClick={() => pickSlot(s)}
-                      aria-label={`${slotLabel(s)}${s.taken ? ', zajęte' : ', napisz do Wojtka'}`}>
+                      aria-label={`${slotLabel(s)}${s.taken ? t(', zajęte', ', taken') : t(', napisz do Wojtka', ', write to Wojtek')}`}>
                       <span className="date__day"><b>{d.getDate()}</b>{MONTHS_OF[d.getMonth()].slice(0, 3)}</span>
                       <span className="date__info">
                         {/* the dots stay with the word before them, "2 h" never splits */}
                         <strong>{DAYS[d.getDay()]}{'\u00a0· '}{s.place}</strong>
-                        <span>{s.time || 'godz. do ustalenia'}{'\u00a0· '}{hoursLabel(s.hours).replace(' ', '\u00a0')}{s.note ? `\u00a0· ${s.note}` : ''}</span>
+                        <span>{s.time || TBC}{'\u00a0· '}{hoursLabel(s.hours).replace(' ', '\u00a0')}{s.note ? `\u00a0· ${s.note}` : ''}</span>
                       </span>
                       <span className="date__go">
-                        {s.taken ? 'Zajęte' : 'Napisz'}
+                        {s.taken ? t('Zajęte', 'Taken') : t('Napisz', 'Write')}
                         {!s.taken && <svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 12h38M30 3l10 9-10 9" /></svg>}
                       </span>
                     </button>
@@ -211,7 +226,7 @@ export default function Booking() {
           )}
           <p className="cal__note">
             <button type="button" className="bk__back" onClick={writeOnly}>
-              {loaded && upcoming.length === 0 ? 'Napisz do niego' : 'Nie pasuje żaden termin? Napisz do Wojtka'}
+              {loaded && upcoming.length === 0 ? t('Napisz do niego', 'Write to him') : t('Nie pasuje żaden termin? Napisz do Wojtka', 'None of the dates work? Write to Wojtek')}
             </button>
           </p>
         </div>
@@ -221,30 +236,30 @@ export default function Booking() {
         {open && status === 'sent' && (
           <div className="done">
             <h2>
-              <span>Mamy to. </span>
-              <span>Do zobaczenia na stoku.</span>
+              <span>{t('Mamy to. ', 'Got it. ')}</span>
+              <span>{t('Do zobaczenia na stoku.', 'See you on the slope.')}</span>
             </h2>
-            <p>Wiadomość poszła do Wojtka. Odezwie się, żeby potwierdzić termin albo zaproponować inny.</p>
-            {mailed && <p>Kopię wiadomości wysłaliśmy na Twój e-mail.</p>}
-            <button type="button" className="bk__back" onClick={close}>Wróć do terminów</button>
+            <p>{t('Wiadomość poszła do Wojtka. Odezwie się, żeby potwierdzić termin albo zaproponować inny.', 'Your message went to Wojtek. He’ll get back to you to confirm the date or suggest another one.')}</p>
+            {mailed && <p>{t('Kopię wiadomości wysłaliśmy na Twój e-mail.', 'We’ve sent a copy of your message to your email.')}</p>}
+            <button type="button" className="bk__back" onClick={close}>{t('Wróć do terminów', 'Back to the dates')}</button>
           </div>
         )}
 
         {open && status !== 'sent' && (
           <form className="dayview" onSubmit={send} noValidate>
             <div className="cal__head">
-              <button type="button" onClick={close} aria-label="Wróć do terminów"><Chevron dir="left" /></button>
-              <strong>{day ? `${DAYS[day.getDay()]}, ${day.getDate()} ${MONTHS_OF[day.getMonth()]}` : 'Wiadomość do Wojtka'}</strong>
+              <button type="button" onClick={close} aria-label={t('Wróć do terminów', 'Back to the dates')}><Chevron dir="left" /></button>
+              <strong>{day ? `${DAYS[day.getDay()]}, ${day.getDate()} ${MONTHS_OF[day.getMonth()]}` : t('Wiadomość do Wojtka', 'Message to Wojtek')}</strong>
               <span />
             </div>
 
             {day && (
               <fieldset>
-                <legend>Termin</legend>
+                <legend>{t('Termin', 'Date')}</legend>
                 <div className="chips">
                   {daySlots.map((s) => (
                     <button key={s.id} type="button" aria-pressed={slotId === s.id} disabled={s.taken} onClick={() => setSlotId(s.id)}>
-                      {s.taken ? `Zajęte · ${s.place}` : `${s.time || 'godz. do ustalenia'} · ${s.place} · ${hoursLabel(s.hours)}`}
+                      {s.taken ? `${t('Zajęte', 'Taken')} · ${s.place}` : `${s.time || TBC} · ${s.place} · ${hoursLabel(s.hours)}`}
                     </button>
                   ))}
                 </div>
@@ -253,35 +268,35 @@ export default function Booking() {
             )}
 
             <fieldset>
-              <legend>Trening</legend>
+              <legend>{t('Trening', 'Session')}</legend>
               <div className="opts">
                 {B.options.map((o) => (
                   <button key={o.id} type="button" aria-pressed={option === o.id} onClick={() => setOption(o.id)}>
-                    <b>{o.name}</b>
-                    <span>{o.people}</span>
+                    <b>{optName(o)}</b>
+                    <span>{optPeople(o)}</span>
                     <em>{priceText(o)}</em>
                   </button>
                 ))}
               </div>
-              <p className="opts__pack">{B.pack}</p>
+              <p className="opts__pack">{EN ? B.packEn : B.pack}</p>
             </fieldset>
 
             <div className="fields">
-              <label><span>Imię</span><input type="text" autoComplete="given-name" required {...field('name')} /></label>
+              <label><span>{t('Imię', 'Name')}</span><input type="text" autoComplete="given-name" required {...field('name')} /></label>
               <label><span>E-mail</span><input type="email" autoComplete="email" required {...field('email')} /></label>
-              <label><span>Telefon <small>(opcjonalnie)</small></span><input type="tel" autoComplete="tel" {...field('phone')} /></label>
-              <label className="wide"><span>{day ? 'Co chcesz ogarnąć?' : 'Kiedy, gdzie i co chcesz ogarnąć?'}</span><textarea rows={2} placeholder="np. pierwsze 180, buttery, boxy" {...field('note')} /></label>
+              <label><span>{t('Telefon', 'Phone')} <small>{t('(opcjonalnie)', '(optional)')}</small></span><input type="tel" autoComplete="tel" {...field('phone')} /></label>
+              <label className="wide"><span>{day ? t('Co chcesz ogarnąć?', 'What do you want to work on?') : t('Kiedy, gdzie i co chcesz ogarnąć?', 'When, where and what do you want to work on?')}</span><textarea rows={2} placeholder={t('np. pierwsze 180, buttery, boxy', 'e.g. first 180, butters, boxes')} {...field('note')} /></label>
             </div>
 
             {error && <p className="bk__error" role="alert">{error}</p>}
 
             <div className="sum">
               <p>
-                {slot ? <>{slot.time || 'godz. do ustalenia'} · {slot.place} · {hoursLabel(slot.hours)} · </> : <>Bez terminu · </>}
-                {opt.name} · {price}
+                {slot ? <>{slot.time || TBC} · {slot.place} · {hoursLabel(slot.hours)} · </> : <>{t('Bez terminu', 'No date')} · </>}
+                {optName(opt)} · {price}
               </p>
               <button type="submit" className="bk__send" disabled={status === 'sending' || (!!day && !slot)}>
-                {status === 'sending' ? 'Wysyłam…' : 'Wyślij do Wojtka'}
+                {status === 'sending' ? t('Wysyłam…', 'Sending…') : t('Wyślij do Wojtka', 'Send to Wojtek')}
                 <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
               </button>
             </div>

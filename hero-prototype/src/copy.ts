@@ -14,12 +14,16 @@ export type Beat = {
   oneLine?: boolean;
   /** Wojtek slides along the first line of this title (App.tsx, TAP_*) */
   tap?: boolean;
+  /** Wojtek rides out of the powder through this block (App.tsx, POW_*) */
+  powder?: boolean;
   /** paragraphs, each a list of lines */
   text: string[][];
   cta?: string;
 };
 
-export const BEATS: Beat[] = [
+import { EN } from './lang';
+
+const BEATS_PL: Beat[] = [
   {
     where: 'w',
     title: ['Profesjonalny', 'progres'],
@@ -42,6 +46,7 @@ export const BEATS: Beat[] = [
   },
   {
     where: 'valley',
+    powder: true,
     title: ['Dla kogo?'],
     text: [
       [
@@ -66,6 +71,58 @@ export const BEATS: Beat[] = [
     ]],
   },
 ];
+
+// English: the same blocks, same line rhythm
+const BEATS_EN: Beat[] = [
+  {
+    where: 'w',
+    title: ['Pro-level', 'progress'],
+    oneLine: true,
+    text: [[
+      'Jumps, boxes, rails, spins – from your first ollie',
+      'all the way to linking tricks into one run',
+      'I teach what I had to learn myself',
+    ]],
+  },
+  {
+    where: 'w',
+    onRock: true,
+    title: ['25 years of experience', 'At your service'],
+    text: [[
+      '15 years with Burton, 11 with Red Bull, a whole career in snowparks',
+      'Fear before a jump is a normal part of progress, nothing to be ashamed of',
+      'I’ll help you through it – I’ve been there hundreds of times',
+    ]],
+  },
+  {
+    where: 'valley',
+    powder: true,
+    title: ['Who is it for?'],
+    text: [
+      [
+        'For those standing on a board for the first time,',
+        'for those stuck at one level,',
+        'and for those who want to jump in the snowpark',
+      ],
+      [
+        'Stance, edges, reading the terrain –',
+        'the foundation everything else stands on',
+      ],
+    ],
+  },
+  {
+    where: 'valley',
+    tap: true,
+    title: ['Every slope can be', 'your snowpark'],
+    text: [[
+      'Everyone rides differently and is scared of different things',
+      'I shape each session around where you are right now,',
+      'not around a fixed programme',
+    ]],
+  },
+];
+
+export const BEATS: Beat[] = EN ? BEATS_EN : BEATS_PL;
 
 // where the booking calendar lives for now (the original booking page, published next to the hero)
 export const BOOKING_URL = './rezerwacja/';

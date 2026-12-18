@@ -24,15 +24,17 @@ export const BOOKING = {
   // Wojtek's price list (Instagram, 8 Dec 2026): total price by group size and length in hours.
   // A slot of another length (e.g. 1.5 h) shows "wycena u Wojtka".
   options: [
-    { id: '1', name: 'Solo', people: '1 osoba', count: 1, prices: { 1: 300, 2: 550, 3: 750 } },
-    { id: '2', name: 'Duo', people: '2 osoby', count: 2, prices: { 1: 400, 2: 750, 3: 1050 } },
-    { id: '3', name: 'Ekipa', people: '3 osoby', count: 3, prices: { 1: 480, 2: 900, 3: 1250 } },
-    { id: '4', name: 'Ekipa', people: '4 osoby', count: 4, prices: { 1: 560, 2: 1050, 3: 1450 } },
-    { id: '5', name: 'Ekipa', people: '5–6 osób', count: 6, prices: { 1: 700, 2: 1300, 3: 1800 } },
-  ] as { id: string; name: string; people: string; count: number; prices: Record<number, number> }[],
+    // name/people: Polish (also what Wojtek receives); nameEn/peopleEn: shown on the English site
+    { id: '1', name: 'Solo', people: '1 osoba', nameEn: 'Solo', peopleEn: '1 person', count: 1, prices: { 1: 300, 2: 550, 3: 750 } },
+    { id: '2', name: 'Duo', people: '2 osoby', nameEn: 'Duo', peopleEn: '2 people', count: 2, prices: { 1: 400, 2: 750, 3: 1050 } },
+    { id: '3', name: 'Ekipa', people: '3 osoby', nameEn: 'Crew', peopleEn: '3 people', count: 3, prices: { 1: 480, 2: 900, 3: 1250 } },
+    { id: '4', name: 'Ekipa', people: '4 osoby', nameEn: 'Crew', peopleEn: '4 people', count: 4, prices: { 1: 560, 2: 1050, 3: 1450 } },
+    { id: '5', name: 'Ekipa', people: '5–6 osób', nameEn: 'Crew', peopleEn: '5–6 people', count: 6, prices: { 1: 700, 2: 1300, 3: 1800 } },
+  ] as { id: string; name: string; people: string; nameEn: string; peopleEn: string; count: number; prices: Record<number, number> }[],
 
   // several sessions in one go: not a single slot, so it is asked for in the message
   pack: 'Progress Pack: 3 sesje po 2 h, plan rozwoju i analiza nagrań wideo – 1450 zł. Napisz o nim w wiadomości.',
+  packEn: 'Progress Pack: 3 sessions of 2 h, a progression plan and video analysis – 1450 zł. Mention it in your message.',
 
   // The dates, places and lengths are NOT here: Wojtek adds his own slots in the
   // admin app and they load live from Firebase (see firebase.ts).

@@ -723,11 +723,41 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 /* ---------- the booking button that is always within reach ----------
    Top right on every screen until the calendar itself is in view (App.tsx toggles .is-off). */
-.book-now {
+/* the top-right corner: language switch + "Zarezerwuj" in one row */
+.corner {
   position: fixed;
   z-index: 20;
   top: max(var(--edge), env(safe-area-inset-top));
   right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lang {
+  display: flex;
+  padding: 2px;
+  border: 2px solid var(--title);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.lang button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--title);
+  font: var(--w-strong) var(--t-label) var(--display);
+  letter-spacing: var(--caps);
+  cursor: pointer;
+}
+.lang button[aria-pressed='true'] { background: var(--title); color: #fff; }
+.lang button:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+.book-now {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.6em;
@@ -747,7 +777,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .book-now:hover { background: var(--title); color: #fff; }
 .book-now:hover svg { translate: 0.25em 0; }
 .book-now:focus-visible { outline: 2px solid var(--title); outline-offset: 3px; }
-.book-now.is-off { opacity: 0; translate: 0 -8px; pointer-events: none; visibility: hidden; }
+.book-now.is-off { opacity: 0; translate: 0 -8px; pointer-events: none; visibility: hidden; position: absolute; right: 0; } /* out of the row, so the switch moves into the corner */
 @media (prefers-reduced-motion: reduce) { .book-now { transition: none; } }
 
 
@@ -890,6 +920,9 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 /* the corner controls step back on a phone: the headline and the picture lead */
 @media (max-width: 699px) {
   .book-now { min-height: 38px; padding: 0 13px; border-width: 1.5px; font-size: 10.5px; }
+  .corner { gap: 6px; }
+  .lang { border-width: 1.5px; }
+  .lang button { min-width: 36px; min-height: 32px; padding: 0 7px; font-size: 10.5px; }
   .snow-toggle { width: 72px; }
   /* a shorter way through the story: on a phone one swipe moves about a screen, so the
      same swipe now carries the scenes almost twice as far (all scenes are parts of this length) */

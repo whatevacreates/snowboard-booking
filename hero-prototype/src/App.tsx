@@ -5,6 +5,7 @@ import JUMP_META from './rider11-meta.json';
 import POW_META from './powder-meta.json';
 import SLIDE_META from './slide-meta.json';
 import { BEATS, BOOKING_URL } from './copy';
+import { LANG, setLang, t } from './lang';
 import Booking from './Booking';
 
 /*
@@ -128,7 +129,7 @@ const DUST = {
   alpha: 0.95,
 };
 const POW_FRAMES = 44;
-const POW_BEAT = BEATS.findIndex((b) => b.title[0] === 'Dla kogo?');
+const POW_BEAT = BEATS.findIndex((b) => b.powder);
 const POW_ASPECT = POW_META.w / POW_META.h; // width / height of a whole powder frame; each file is cropped to its snow (x, y, w, h)
 const POW_ANCHOR = { x: 0.56, y: 0.45 }; // this point of the frame sits on the middle of the screen
 // within the block's stretch of scroll (0..1): he rides from RIDE[0] to RIDE[1]; the text
@@ -1198,22 +1199,25 @@ export default function App() {
             the short text at the bottom, right above the arrow */}
         <div className="copy" ref={copy}>
           <h1>
-            <span>Więcej trików. </span>
-            <span>Więcej stylu. </span>
-            <span>Więcej funu</span>
+            <span>{t('Więcej trików. ', 'More tricks. ')}</span>
+            <span>{t('Więcej stylu. ', 'More style. ')}</span>
+            <span>{t('Więcej funu', 'More fun')}</span>
           </h1>
         </div>
         <p className="intro" ref={intro}>
-          Odkryj nowy wymiar snowboardu<br />
+          {t(<>Odkryj nowy wymiar snowboardu<br />
           podczas indywidualnego treningu<br />
-          z&nbsp;<strong>Wojtkiem Pawlusiakiem</strong>
+          z&nbsp;<strong>Wojtkiem Pawlusiakiem</strong></>,
+          <>Discover a new side of snowboarding<br />
+          in a one-on-one session<br />
+          with&nbsp;<strong>Wojtek Pawlusiak</strong></>)}
         </p>
 
         <div className="w-shadow" ref={wShadow} aria-hidden="true"><i /><b /></div>
 
         {/* the W picture is only the source; it is drawn into the canvas (see the scroll loop) */}
         <img ref={wImg} className="w-src" src="./images/w-float.webp" alt="" width={IMG_W} height={IMG_H} fetchPriority="high" />
-        <canvas ref={wCanvas} className="w" role="img" aria-label="Góry w kształcie litery W" />
+        <canvas ref={wCanvas} className="w" role="img" aria-label={t('Góry w kształcie litery W', 'Mountains in the shape of the letter W')} />
 
 
         <div className="rider" ref={riderEl} aria-hidden="true">
@@ -1258,14 +1262,23 @@ export default function App() {
         <canvas className="fx fx--powder" ref={fxPowder} aria-hidden="true" />
         <canvas className="fx fx--tap" ref={fxTap} aria-hidden="true" />
         <canvas className="snow" ref={snowCanvas} aria-hidden="true" />
-        <a className="book-now" ref={bookNow} href="#rezerwacja" onClick={toBooking}>
-          Zarezerwuj
-          <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
-        </a>
+        {/* top right, where people look for both: the language and the one action of the page.
+            The switch sits first and stays when "Zarezerwuj" hides over the calendar. */}
+        <div className="corner">
+          <div className="lang" role="group" aria-label="Język / Language">
+            {(['pl', 'en'] as const).map((l) => (
+              <button key={l} type="button" lang={l} aria-pressed={LANG === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+            ))}
+          </div>
+          <a className="book-now" ref={bookNow} href="#rezerwacja" onClick={toBooking}>
+            {t('Zarezerwuj', 'Book')}
+            <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
+          </a>
+        </div>
         {!calmOS && (
           // SNOW OFF / SNOW ON: the words run round a slowly turning circle, a snowflake in the middle
           <button type="button" className="snow-toggle" ref={stillBtn} aria-pressed={still} onClick={() => setStill((v) => !v)}
-            aria-label={still ? 'Włącz padający śnieg' : 'Zatrzymaj padający śnieg'}>
+            aria-label={still ? t('Włącz padający śnieg', 'Start the falling snow') : t('Zatrzymaj padający śnieg', 'Stop the falling snow')}>
             <svg className="snow-toggle__ring" viewBox="0 0 100 100" aria-hidden="true">
               <defs><path id="snow-ring" d="M50 50m-31.45 0a31.45 31.45 0 1 1 62.9 0a31.45 31.45 0 1 1-62.9 0" /></defs>
               {/* the label style at its true 12px (see .snow-toggle__ring text). The circle is as long
@@ -1293,7 +1306,7 @@ export default function App() {
         </div>
         <p className="hint" ref={hint}>
           {/* the arrow from Eva's sketch, in the headline colour; a click glides to the next headline */}
-          <button type="button" className="hint__btn" aria-label="Dalej" onClick={() => nextRef.current()}>
+          <button type="button" className="hint__btn" aria-label={t('Dalej', 'Next')} onClick={() => nextRef.current()}>
             <span className="hint__label" aria-hidden="true">Scroll</span>
             <svg className="arrow" viewBox="0 0 412 466" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" strokeMiterlimit="10" aria-hidden="true">
               <path d="M206 0V452" />
