@@ -744,8 +744,7 @@ export default function App() {
       be.style.opacity = String(bo);
       be.style.visibility = bo < 0.01 ? 'hidden' : 'visible';
       be.style.pointerEvents = bo > 0.6 ? 'auto' : 'none';
-      bookNow.current?.classList.toggle('is-off', bo > 0.3);
-      stillBtn.current?.classList.toggle('is-off', bo > 0.3); // keeps clear of the form // the calendar is in view: no need for the shortcut
+      bookNow.current?.classList.toggle('is-off', bo > 0.3); // the calendar is in view: no need for the shortcut
       be.style.transform = `translate3d(0, ${reduce ? 0 : (1 - bo) * 40}px, 0)`;
 
       // ---- ground: snow white -> mist
