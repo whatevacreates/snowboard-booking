@@ -190,12 +190,12 @@ export default function Booking() {
       {!open && (
         <div className="cal">
           <h2 className="cal__title">{EN ? <><span>Wojtek’s</span> <span>dates</span></> : <><span>Terminy</span> <span>Wojtka</span></>}</h2>
-          {/* the facts as labels, like the ones printed on a can: 2 h, the two prices, the group size */}
+          {/* the facts as one ruled row across the column: a small label, the figure under it in the headline face */}
           <ul className="cal__facts">
-            <li>{t('Trening 2 h', '2 h session')}</li>
-            <li>Solo {B.options[0].prices[2]} zł</li>
-            <li>Duo {B.options[1].prices[2]} zł</li>
-            <li>{t('Grupy do 6 osób', 'Groups up to 6')}</li>
+            <li><span>{t('Trening', 'Session')}</span><b>2{'\u00a0'}h</b></li>
+            <li><span>Solo</span><b>{B.options[0].prices[2]}{'\u00a0'}zł</b></li>
+            <li><span>Duo</span><b>{B.options[1].prices[2]}{'\u00a0'}zł</b></li>
+            <li><span>{t('Grupy', 'Groups')}</span><b>{t('do 6 osób', 'up to 6')}</b></li>
           </ul>
           <p className="cal__lead">{t(<>Wojtek wpisuje, gdzie i kiedy jeździ.<br />Wybierz termin i napisz do niego.</>, <>Wojtek posts where and when he rides.<br />Pick a date and write to him.</>)}</p>
           {!loaded && <p className="dates__empty">{t('Ładuję terminy…', 'Loading dates…')}</p>}
@@ -226,7 +226,9 @@ export default function Booking() {
           )}
           <p className="cal__note">
             <button type="button" className="bk__back" onClick={writeOnly}>
-              {loaded && upcoming.length === 0 ? t('Napisz do niego', 'Write to him') : t('Nie pasuje żaden termin? Napisz do Wojtka', 'None of the dates work? Write to Wojtek')}
+              {/* the question is plain text; only the way out is underlined */}
+              {!(loaded && upcoming.length === 0) && <>{t('Nie pasuje żaden termin?', 'None of the dates work?')} </>}
+              <u>{loaded && upcoming.length === 0 ? t('Napisz do niego', 'Write to him') : t('Napisz do Wojtka', 'Write to Wojtek')}</u>
             </button>
           </p>
         </div>

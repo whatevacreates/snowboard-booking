@@ -579,7 +579,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 /* Wojtek's dates: one column, centred on the screen, everything in it flush left */
 .cal {
-  width: min(100%, 600px);
+  width: min(100%, 560px);
   margin: 0 auto;
   display: grid;
   justify-items: start;
@@ -614,27 +614,33 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 }
 
 
-/* the facts: a row of outlined labels, like the ones printed on a can */
+/* One measure: the facts, the sentence, the dates and the way out all share the column's
+   width and its left edge; only the headline's lines end where their words end.
+
+   the facts: one ruled row across the column, like the table on a label. A small caps label,
+   and under it the figure in the headline face, so the prices speak with the title. */
 .cal__facts {
-  margin: calc(var(--u) * 0.6) 0 0; /* close under the title: title + labels say what it is */
-  padding: 0;
+  width: 100%;
+  margin: calc(var(--headline) * 0.17) 0 0; /* tied to the title: about the height of its counters */
+  padding: 12px 0 9px;
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 12px;
+  border-block: 1.5px solid var(--title);
 }
-.cal__facts li {
-  padding: 5px 11px 4px;
-  border: 1.5px solid var(--title);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.45);
-  white-space: nowrap;
-}
-/* every running text of this screen is one size: --t-body */
-/* two groups, told apart by distance alone: (1) the title and its labels, (2) what to do:
-   the sentence, the dates right under it, the other way out right under them */
-.cal__lead { margin: calc(var(--u) * 1.7) 0 0; }
-.cal__note { margin: 0; }
+.cal__facts li { display: grid; gap: 4px; white-space: nowrap; }
+/* the figures at the size of the day in a date card (40px), so the two rows of numbers match;
+   Schabo's word space is a hair, so the unit stands a little off its number */
+.cal__facts b { font: 400 40px/0.95 var(--head); letter-spacing: 0.01em; word-spacing: 0.14em; }
+/* every running text of this screen is one size: --t-body.
+   The steps down the column: title, facts (close: they say what it is), then a wider step to
+   what to do: the sentence, the dates under it, the way out under them. */
+.cal__lead { margin: calc(var(--u) * 1.15) 0 0; }
+.cal__note { margin: 18px 0 0; }
+/* the question in the text weight; only the answer is a link (strong, a thin line set clear of the letters) */
+.cal__note .bk__back { margin: 0; font-weight: var(--w-text); text-decoration: none; }
+.cal__note u { font-weight: var(--w-strong); text-decoration-thickness: 1.5px; text-underline-offset: 5px; white-space: nowrap; }
 
 /* the picked day, on a frosted card */
 .bk__card:empty { display: none; }
@@ -783,8 +789,8 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 
 /* ---------- Wojtek's announced dates: a short list, not a month calendar ---------- */
 .dates {
-  width: min(100%, 560px);
-  margin: 12px 0 0;
+  width: 100%;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -797,7 +803,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
-  padding: 10px 14px 10px 10px;
+  padding: 12px 16px 12px 12px;
   border: 0;
   border-radius: 20px;
   background: var(--title);
@@ -842,7 +848,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .date:hover:not(:disabled) .date__go { background: #fff; color: var(--title); }
 .date:hover:not(:disabled) .date__go svg { translate: 0.25em 0; }
 .date:disabled .date__go { border-color: rgba(255, 255, 255, 0.4); }
-.dates__empty { margin: 12px 0 0; font-size: var(--t-body); }
+.dates__empty { margin: 16px 0 0; font-size: var(--t-body); }
 
 /* ---------- SNOW OFF / SNOW ON: stops the falling snow and drifting mist (WCAG 2.2.2), bottom left ---------- */
 .snow-toggle {
@@ -934,4 +940,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   .date__go { min-height: 36px; padding: 0 12px; text-indent: var(--caps); } /* (the indent evens out the tracking after the last letter) */
   .date { gap: 8px; }
   .date__day { width: 50px; }
+  /* the facts row on a phone: the figures one step smaller so the four still share one line */
+  .cal__facts { gap: 8px; }
+  .cal__facts b { font-size: clamp(25px, 8vw, 30px); }
 }
