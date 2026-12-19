@@ -187,6 +187,9 @@ export default function Booking() {
 
   return (
     <div className={`bk${open ? ' bk--day' : ''}`}>
+      {/* Wojtek with his board in both bottom corners, behind the panel: the photo on the right, its mirror image on the left, so the screen is symmetrical */}
+      <img className="bk__wojtek" src="./images/wojtek-board.webp" width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
+      <img className="bk__wojtek bk__wojtek--left" src="./images/wojtek-board.webp" width={1375} height={1659} alt="" aria-hidden="true" decoding="async" />
       {!open && (
         <div className="cal">
           <h2 className="cal__title">{EN ? <><span>Wojtek’s</span> <span>dates</span></> : <><span>Terminy</span> <span>Wojtka</span></>}</h2>

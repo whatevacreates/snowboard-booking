@@ -140,8 +140,8 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
    - title: Schabo caps, 1.6 times the size of the first screen's headline, line height = size,
      one colour everywhere (--title)
    - text: HK Grotesk Wide at --t-body (see the type system in :root)
-   - each block sits centred on the screen, its text set flush left under the title,
-     like an editorial page: the title's left edge is the text's left edge */
+   - each block sits centred on the screen and everything in it is centred too: the title's
+     lines, the text and the link share the middle axis (only the first screen is flush left) */
 
 .beat {
   position: absolute;
@@ -152,7 +152,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   width: max-content; /* as wide as its title (or its longest line) */
   max-width: 90vw;
   translate: -50% 0;
-  text-align: left;
+  text-align: center;
   color: var(--deep);
   opacity: 0;
   visibility: hidden;
@@ -176,7 +176,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .beat h2.one span { display: inline; }
 
 .beat p {
-  margin: min(calc(var(--h, 60vh) * 0.05), 1.6vw) 0 0;
+  margin: min(calc(var(--h, 60vh) * 0.05), 1.6vw) auto 0; /* auto: a text narrower than its title stands in the middle */
   max-width: 34em; /* a comfortable line length */
   font-family: var(--display);
   font-size: var(--t-body);
@@ -293,6 +293,9 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   text-transform: uppercase;
   line-height: 1;
 }
+
+/* a centred text block reaches down to the word: it steps aside, the arrow stays (App.tsx) */
+.hint.no-label .hint__label { visibility: hidden; }
 
 /* the arrow is a button: a click glides to the next headline (App.tsx, next()) */
 .hint { pointer-events: none; transition: opacity 0.35s; }
@@ -577,13 +580,13 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .bk button { font: inherit; color: inherit; cursor: pointer; }
 .bk button:focus-visible, .bk input:focus-visible, .bk textarea:focus-visible { outline: 2px solid var(--title); outline-offset: 3px; }
 
-/* Wojtek's dates: one column, centred on the screen, everything in it flush left */
+/* Wojtek's dates: one column, centred on the screen, and everything in it on the middle axis */
 .cal {
   width: min(100%, 560px);
   margin: 0 auto;
   display: grid;
-  justify-items: start;
-  text-align: left;
+  justify-items: center;
+  text-align: center;
   position: relative;
   isolation: isolate;
 }
@@ -623,6 +626,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   list-style: none;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
 }
 .cal__facts li {
@@ -638,8 +642,32 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .cal__lead { margin: calc(var(--u) * 1.15) 0 0; }
 .cal__note { margin: 18px 0 0; }
 /* the question in the text weight; only the answer is a link (strong, a thin line set clear of the letters) */
-.cal__note .bk__back { margin: 0; font-weight: var(--w-text); text-decoration: none; }
+.cal__note .bk__back { margin: 0; font-weight: var(--w-text); text-decoration: none; text-align: center; }
 .cal__note u { font-weight: var(--w-strong); text-decoration-thickness: 1.5px; text-underline-offset: 5px; white-space: nowrap; }
+
+/* Wojtek with his board: he stands in the bottom right corner of the screen (the photo is cut
+   at its bottom and right edges, so it sits flush in the corner), behind the panel. Wide screens:
+   as large as the room right of the column allows (a little of him may pass behind it), at most
+   two thirds of the screen's height. */
+.bk__wojtek {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: min(calc((100vw - 560px) / 2 + 30px), calc(66vh * 0.829));
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+/* the same photo mirrored, in the bottom left corner */
+.bk__wojtek--left { right: auto; left: 0; scale: -1 1; }
+.bk__card { position: relative; z-index: 1; }
+.cal { z-index: 1; }
+@media (max-width: 899px) {
+  /* no room beside the column: he is smaller, in the corner under the dates; gone while the form is open */
+  .bk__wojtek { width: min(46vw, calc(34vh * 0.829)); }
+  .bk--day .bk__wojtek { display: none; }
+}
 
 /* the picked day, on a frosted card */
 .bk__card:empty { display: none; }

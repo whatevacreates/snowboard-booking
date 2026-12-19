@@ -218,6 +218,7 @@ export default function App() {
   const copy = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
+  const hintLabel = useRef<HTMLSpanElement>(null);
   const nextRef = useRef<() => void>(() => {});
   const fxClouds = useRef<HTMLCanvasElement>(null);
   const mist = useRef<HTMLDivElement>(null);
@@ -633,11 +634,11 @@ export default function App() {
           ix: intro.current!.offsetLeft + intro.current!.offsetWidth / 2,
           iy: intro.current!.offsetTop + intro.current!.offsetHeight / 2,
         };
-        beatEls.current.forEach((el, i) => {
-          const h2 = el?.firstElementChild as HTMLElement | null;
-          // the block he rides on sits lower, so that he has room above it
-          if (el && h2) el.style.top = `${vh / 2 - h2.offsetHeight / 2 + (i === TAP_BEAT ? vh * (narrow ? 0.06 : 0.11) : 0)}px`;
-        });
+        // every headline along the scroll starts at the same height: where the tallest one
+        // starts when it stands in the middle of the screen (shorter ones simply end sooner)
+        const h2s = beatEls.current.map((el) => el?.firstElementChild as HTMLElement | null);
+        const tallest = Math.max(0, ...h2s.map((h2) => h2?.offsetHeight ?? 0));
+        beatEls.current.forEach((el) => { if (el) el.style.top = `${vh / 2 - tallest / 2}px`; });
         // where the letters he slides on stand (the block never moves, so once per layout is enough):
         // the last line is drawn once more into a canvas with the same font, and its top edge read
         const tb = TAP_BEAT >= 0 ? beatEls.current[TAP_BEAT] : null;
@@ -710,9 +711,14 @@ export default function App() {
       }
 
       // ---- text blocks along the scroll
+      // the blocks are centred, so a long one can reach down to the word SCROLL above the arrow
+      // (also centred): while it does, the word steps aside and the arrow alone points on
+      const labelTop = hintLabel.current ? hintLabel.current.getBoundingClientRect().top : Infinity;
+      let underLabel = false;
       BEAT_T.forEach(([a, b, c2, d], i) => {
         const el = beatEls.current[i];
         if (!el) return;
+        if (p > a && p < d && el.getBoundingClientRect().bottom > labelTop - 14) underLabel = true;
         const tin = smooth(ramp(p, a, b));
         const tout = smooth(ramp(p, c2, d));
         // the last block leaves when the booking panel comes in
@@ -732,6 +738,7 @@ export default function App() {
         // every block sits at the same height (see .beat in styles.css) and never moves:
         // it only fades in and out
       });
+      hint.current!.classList.toggle('no-label', underLabel);
       const bo = smooth(ramp(bk, 0.62, 1));
       const be = bookingEl.current!;
       be.style.opacity = String(bo);
@@ -1307,7 +1314,7 @@ export default function App() {
         <p className="hint" ref={hint}>
           {/* the arrow from Eva's sketch, in the headline colour; a click glides to the next headline */}
           <button type="button" className="hint__btn" aria-label={t('Dalej', 'Next')} onClick={() => nextRef.current()}>
-            <span className="hint__label" aria-hidden="true">Scroll</span>
+            <span className="hint__label" ref={hintLabel} aria-hidden="true">Scroll</span>
             <svg className="arrow" viewBox="0 0 412 466" fill="none" stroke="currentColor" strokeWidth="16" strokeLinejoin="miter" strokeMiterlimit="10" aria-hidden="true">
               <path d="M206 0V452" />
               <path d="M6 252l200 200 200-200" />
