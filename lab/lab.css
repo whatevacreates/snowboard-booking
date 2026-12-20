@@ -91,6 +91,12 @@ main, .foot { position: relative; z-index: 1; }
 .pill--solid:hover { background: var(--navy); transform: translateY(-1px); }
 .pill--big { height: 56px; padding: 0 28px; }
 .arr { width: 22px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* the main buttons, like the date card on the main site: a dark blue pill, the arrow in a white circle at its end */
+.pill--solid:has(.arr) { padding-right: 6px; gap: 14px; }
+.pill--solid .arr { box-sizing: content-box; width: 18px; height: 10px; padding: 11px 7px; border-radius: 50%; background: #fff; stroke: var(--title); stroke-width: 1.8; transition: transform .2s; }
+.pill--solid:hover .arr { transform: translateX(2px); }
+.pill--big.pill--solid:has(.arr) { padding-right: 8px; }
+.pill--big.pill--solid .arr { padding: 15px 11px; }
 .link { background: none; border: 0; padding: 0; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 
 .tag {
@@ -99,7 +105,7 @@ main, .foot { position: relative; z-index: 1; }
   font-size: var(--t-label); font-weight: 700; letter-spacing: var(--caps); text-transform: uppercase;
   background: rgba(255, 255, 255, .8);
 }
-.tag--live i { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--title); animation: blink 1.6s infinite; }
+.tag--live i { width: 8px; height: 8px; border-radius: 50%; background: var(--title); animation: blink 1.6s infinite; } /* the pill's own dark blue, no second colour inside it */
 @keyframes blink { 50% { opacity: .35; } }
 
 /* ---------- top bar ---------- */
@@ -164,8 +170,9 @@ main, .foot { position: relative; z-index: 1; }
 .flat__set { position: relative; height: min(78svh, 820px); aspect-ratio: 814 / 1169; }
 .flat__img {
   width: 100%; height: 100%;
-  /* the same low sun as the trees: shadows fall to the bottom right, blue on snow */
-  filter: drop-shadow(10px 7px 6px rgba(70, 100, 150, .32)) drop-shadow(26px 17px 22px rgba(70, 100, 150, .2));
+  /* the same low sun as the trees and the rocks: each piece casts its shadow to the bottom right,
+     blue on snow. A dark one tight under the edge (where it touches), a long soft one further out */
+  filter: drop-shadow(3px 3px 2px rgba(34, 52, 86, .55)) drop-shadow(14px 10px 7px rgba(52, 80, 124, .42)) drop-shadow(34px 24px 26px rgba(70, 100, 150, .3));
 }
 .hot {
   position: absolute; left: var(--x); top: var(--y);
