@@ -209,6 +209,12 @@ export default function Booking() {
     <div className={`bk${open ? ' bk--day' : ''}`}>
       {/* Wojtek with his board, standing in the bottom right corner of the screen, behind the panel */}
       <img className="bk__wojtek" src="./images/wojtek-board.webp" width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
+      {/* the way over to Gniazdo LAB (published next to this page at /lab/): on its own, at the very bottom of the screen */}
+      {!open && (
+        <p className="bk__lab">
+          <span>{t('Wybierasz sprzęt?', 'Choosing gear?')} </span><a href={`./lab/?lang=${EN ? 'en' : 'pl'}`}>Gniazdo LAB</a>
+        </p>
+      )}
       {!open && (
         <div className="cal">
           <h2 className="cal__title">{EN ? <><span>Wojtek’s</span> <span>dates</span></> : <><span>Terminy</span> <span>Wojtka</span></>}</h2>
@@ -250,10 +256,6 @@ export default function Booking() {
               {!(loaded && upcoming.length === 0) && <>{t('Nie pasuje żaden termin?', 'None of the dates work?')} </>}
               <u>{loaded && upcoming.length === 0 ? t('Napisz do niego', 'Write to him') : t('Napisz do Wojtka', 'Write to Wojtek')}</u>
             </button>
-          </p>
-          {/* the way over to Gniazdo LAB (published next to this page at /lab/) */}
-          <p className="cal__lab">
-            {t('Wybierasz sprzęt?', 'Choosing gear?')} <a href={`./lab/?lang=${EN ? 'en' : 'pl'}`}>Gniazdo LAB</a>
           </p>
         </div>
       )}
