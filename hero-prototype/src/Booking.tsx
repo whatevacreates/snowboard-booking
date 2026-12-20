@@ -251,6 +251,10 @@ export default function Booking() {
               <u>{loaded && upcoming.length === 0 ? t('Napisz do niego', 'Write to him') : t('Napisz do Wojtka', 'Write to Wojtek')}</u>
             </button>
           </p>
+          {/* the way over to Gniazdo LAB (published next to this page at /lab/) */}
+          <p className="cal__lab">
+            {t('Wybierasz sprzęt?', 'Choosing gear?')} <a href={`./lab/?lang=${EN ? 'en' : 'pl'}`}>Gniazdo LAB</a>
+          </p>
         </div>
       )}
 
