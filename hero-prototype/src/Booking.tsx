@@ -23,6 +23,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
 const hoursLabel = (h: number) => `${EN ? String(h) : String(h).replace('.', ',')} h`;
+/** under the hours: when it starts; without a time, that it is still open */
+const startLabel = (s: Slot) => (s.time ? `start: ${s.time.replace(/^0(\d:)/, '$1')}` : TBC);
+/** under the place: the weekday, worked out from the date, then Wojtek's note (not when the note only repeats the weekday) */
+const dayLine = (s: Slot) => {
+  const n = fromKey(s.date).getDay();
+  const wd = DAYS[n];
+  const note = (s.note || '').trim();
+  const repeats = [wd, DAYS_PL[n]].some((w) => w.toLowerCase() === note.toLowerCase());
+  return note && !repeats ? `${wd}\u00a0· ${note}` : wd;
+};
 /** the slot in words, on the page */
 const slotLabel = (s: Slot) => {
   const d = fromKey(s.date);
@@ -77,6 +87,16 @@ export default function Booking() {
 
   // Wojtek's upcoming slots, live
   useEffect(() => {
+    // only on the dev server: ?demo shows sample dates, so the cards can be checked when Wojtek has none
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
+      setSlots([
+        { id: 'demo1', date: '2026-12-27', time: '08:45', place: 'Białka Tatrzańska', hours: 2, note: '', taken: false },
+        { id: 'demo2', date: '2026-12-29', time: '', place: 'Szklarska Poręba – Szrenica', hours: 1.5, note: 'Spotkanie przy dolnej stacji', taken: false },
+        { id: 'demo3', date: '2027-01-03', time: '13:30', place: 'Zieleniec', hours: 2, note: '', taken: true },
+      ] as Slot[]);
+      setLoaded(true);
+      return;
+    }
     const q = query(collection(db, 'slots'), where('date', '>=', todayKey), orderBy('date'));
     return onSnapshot(
       q,
@@ -210,12 +230,10 @@ export default function Booking() {
                   <li key={s.id}>
                     <button type="button" className="date" disabled={s.taken} onClick={() => pickSlot(s)}
                       aria-label={`${slotLabel(s)}${s.taken ? t(', zajęte', ', taken') : t(', napisz do Wojtka', ', write to Wojtek')}`}>
-                      <span className="date__day"><b>{d.getDate()}</b>{MONTHS_OF[d.getMonth()].slice(0, 3)}</span>
-                      <span className="date__info">
-                        {/* the dots stay with the word before them, "2 h" never splits */}
-                        <strong>{DAYS[d.getDay()]}{'\u00a0· '}{s.place}</strong>
-                        <span>{s.time || TBC}{'\u00a0· '}{hoursLabel(s.hours).replace(' ', '\u00a0')}{s.note ? `\u00a0· ${s.note}` : ''}</span>
-                      </span>
+                      {/* a ticket: the day, how long, and the place as the biggest word */}
+                      <span className="date__day"><b>{d.getDate()}</b><span>{MONTHS_OF[d.getMonth()].slice(0, 3)}</span></span>
+                      <span className="date__dur"><b>{hoursLabel(s.hours).replace(' ', '')}</b><span>{startLabel(s)}</span></span>
+                      <span className="date__place"><b>{s.place}</b><span>{dayLine(s)}</span></span>
                       <span className="date__go">
                         {s.taken ? t('Zajęte', 'Taken') : t('Napisz', 'Write')}
                         {!s.taken && <svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 12h38M30 3l10 9-10 9" /></svg>}
