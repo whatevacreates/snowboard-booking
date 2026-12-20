@@ -89,7 +89,14 @@ export default function Booking() {
   useEffect(() => {
     // only on the dev server: ?demo shows sample dates, so the cards can be checked when Wojtek has none
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
-      setSlots([
+      // ?demo=long: ten dates with long place names, to see how the list holds up
+      const places = ['Szklarska Poręba – Szrenica', 'Białka Tatrzańska – Kotelnica', 'Zakopane – Kasprowy Wierch', 'Karpacz – Biały Jar', 'Świeradów-Zdrój – Stóg Izerski', 'Bukowina Tatrzańska – Rusiński', 'Czarna Góra – Żmija', 'Szczyrk – Skrzyczne', 'Krynica-Zdrój – Jaworzyna Krynicka', 'Zieleniec – Nartorama'];
+      const times = ['08:45', '', '10:00', '13:30', '', '09:00', '11:15', '', '14:00', '08:00'];
+      const notes = ['', 'Spotkanie przy dolnej stacji kolei', '', '', 'Tylko freestyle', '', '', '', 'Zbiórka pod wypożyczalnią', ''];
+      const long: Slot[] = places.map((place, i) => ({
+        id: `long${i}`, date: key(new Date(2026, 11, 27 + i * 2)), time: times[i], place, hours: i % 4 === 1 ? 1.5 : 2, note: notes[i], taken: i === 3 || i === 7,
+      } as Slot));
+      setSlots(new URLSearchParams(location.search).get('demo') === 'long' ? long : [
         { id: 'demo1', date: '2026-12-27', time: '08:45', place: 'Białka Tatrzańska', hours: 2, note: '', taken: false },
         { id: 'demo2', date: '2026-12-29', time: '', place: 'Szklarska Poręba – Szrenica', hours: 1.5, note: 'Spotkanie przy dolnej stacji', taken: false },
         { id: 'demo3', date: '2027-01-03', time: '13:30', place: 'Zieleniec', hours: 2, note: '', taken: true },

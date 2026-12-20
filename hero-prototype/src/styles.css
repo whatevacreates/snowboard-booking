@@ -604,7 +604,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -22% -30%;
+  inset: max(-22%, -110px) -30%; /* never more than 110px above and below: with a long list of dates 22% left an empty stretch to scroll under the list */
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6) 35%, rgba(255, 255, 255, 0.3) 62%, rgba(255, 255, 255, 0.08) 85%, rgba(255, 255, 255, 0));
   filter: blur(36px);
   pointer-events: none;
