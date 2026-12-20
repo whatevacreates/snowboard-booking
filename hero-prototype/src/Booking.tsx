@@ -23,8 +23,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
 const hoursLabel = (h: number) => `${EN ? String(h) : String(h).replace('.', ',')} h`;
-/** under the hours: when it starts. Without a time there is nothing there (the line stays, empty) */
-const startLabel = (s: Slot) => (s.time ? `start: ${s.time.replace(/^0(\d:)/, '$1')}` : '');
+/** under the hours: the start time, on its own. Without a time there is nothing there (the line stays, empty) */
+const startLabel = (s: Slot) => (s.time ? s.time.replace(/^0(\d:)/, '$1') : '');
 /** under the place: the weekday, worked out from the date, then Wojtek's note (not when the note only repeats the weekday) */
 const dayLine = (s: Slot) => {
   const n = fromKey(s.date).getDay();
@@ -246,10 +246,10 @@ export default function Booking() {
                       {/* a ticket: the day, how long, and the place as the biggest word */}
                       <span className="date__day"><b>{d.getDate()}</b><span>{MONTHS_OF[d.getMonth()].slice(0, 3)}</span></span>
                       <span className="date__dur"><b>{hoursLabel(s.hours).replace(' ', '')}</b><span>{startLabel(s)}</span></span>
-                      <span className="date__place"><b>{s.place}</b><span>{dayLine(s)}</span></span>
+                      <span className="date__place"><b className={s.place.length > 30 ? 'is-xlong' : s.place.length > 24 ? 'is-long' : undefined}>{s.place}</b><span>{dayLine(s)}</span></span>
+                      {/* a white circle with an arrow; a taken date says so in words (the button's label carries the full sentence) */}
                       <span className="date__go">
-                        {s.taken ? t('Zajęte', 'Taken') : t('Napisz', 'Write')}
-                        {!s.taken && <svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 12h38M30 3l10 9-10 9" /></svg>}
+                        {s.taken ? t('Zajęte', 'Taken') : <svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 12h38M30 3l10 9-10 9" /></svg>}
                       </span>
                     </button>
                   </li>
