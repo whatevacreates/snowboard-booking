@@ -23,8 +23,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
 const hoursLabel = (h: number) => `${EN ? String(h) : String(h).replace('.', ',')} h`;
-/** under the hours: when it starts; without a time, that it is still open */
-const startLabel = (s: Slot) => (s.time ? `start: ${s.time.replace(/^0(\d:)/, '$1')}` : TBC);
+/** under the hours: when it starts. Without a time there is nothing there (the line stays, empty) */
+const startLabel = (s: Slot) => (s.time ? `start: ${s.time.replace(/^0(\d:)/, '$1')}` : '');
 /** under the place: the weekday, worked out from the date, then Wojtek's note (not when the note only repeats the weekday) */
 const dayLine = (s: Slot) => {
   const n = fromKey(s.date).getDay();

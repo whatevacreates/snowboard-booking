@@ -853,7 +853,8 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   grid-template-rows: 38px auto; /* the big figures stand on one line, the small labels on the next */
   row-gap: 5px;
   justify-items: center;
-  align-content: center;
+  align-content: start; /* from the top, so the big line of all three parts is on one height, whatever stands under it */
+  align-self: flex-start;
   margin-block: var(--py);
   color: #fff;
 }
@@ -867,7 +868,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .date__day > span, .date__dur > span { align-self: start; white-space: nowrap; }
 /* how long: the same size as the day, between two lines */
 .date__dur { align-self: stretch; margin-block: 0; padding: var(--py) 16px; border-inline: 2px solid #fff; }
-.date__dur > span { max-width: 8.5em; white-space: normal; text-wrap: balance; } /* "godz. do ustalenia" takes two lines and leaves the place its room */
+.date__dur > span { min-height: 1lh; } /* one line, also when it is empty: the figures of all three parts stay on one height */
 /* the place leads: the biggest word on the card, always on one line */
 .date__place { flex: 9999 0 auto; max-width: 100%; justify-items: start; text-align: left; }
 .date__place > b { font-size: 42px; }
@@ -988,7 +989,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   .date { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 14px; row-gap: 6px; padding: 16px 14px 14px; border-radius: 30px; }
   .date__day, .date__dur, .date__place, .date__go { margin-block: 0; }
   .date__day, .date__dur, .date__place { grid-template-rows: none; }
-  .date__day { grid-area: 1 / 1 / 3 / 2; align-content: center; row-gap: 5px; padding-right: 14px; border-right: 2px solid #fff; }
+  .date__day { grid-area: 1 / 1 / 3 / 2; align-self: stretch; align-content: center; row-gap: 5px; padding-right: 14px; border-right: 2px solid #fff; }
   .date__place { grid-area: 1 / 2; row-gap: 4px; align-self: end; }
   .date__place > b { font-size: 38px; white-space: normal; }
   .date__place > b:only-child { grid-row: auto; align-self: auto; }
