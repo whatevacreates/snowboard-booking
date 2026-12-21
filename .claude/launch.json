@@ -5,6 +5,17 @@
       "name": "hero",
       "url": "http://localhost:5391",
       "port": 5391
+    },
+    {
+      "name": "gniazdolab",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/whateva/Documents/websites/gniazdolab",
+        "run",
+        "podglad"
+      ],
+      "port": 8787
     }
   ]
 }
