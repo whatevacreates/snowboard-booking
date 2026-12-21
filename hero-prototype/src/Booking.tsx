@@ -25,13 +25,14 @@ const fromKey = (k: string) => new Date(Number(k.slice(0, 4)), Number(k.slice(5,
 const hoursLabel = (h: number) => `${EN ? String(h) : String(h).replace('.', ',')} h`;
 /** under the hours: the start time, on its own. Without a time there is nothing there (the line stays, empty) */
 const startLabel = (s: Slot) => (s.time ? s.time.replace(/^0(\d:)/, '$1') : '');
-/** under the place: the weekday, worked out from the date, then Wojtek's note (not when the note only repeats the weekday) */
+/** under the place: the weekday, worked out from the date, then Wojtek's note on the next line (not when the note only repeats the weekday) */
 const dayLine = (s: Slot) => {
   const n = fromKey(s.date).getDay();
   const wd = DAYS[n];
   const note = (s.note || '').trim();
   const repeats = [wd, DAYS_PL[n]].some((w) => w.toLowerCase() === note.toLowerCase());
-  return note && !repeats ? `${wd}\u00a0· ${note}` : wd;
+  // the note starts a line of its own under the weekday
+  return note && !repeats ? <>{wd}<br />{note}</> : wd;
 };
 /** the slot in words, on the page */
 const slotLabel = (s: Slot) => {
@@ -45,7 +46,6 @@ const slotLabelPl = (s: Slot) => {
 };
 type Opt = (typeof B.options)[number];
 const optName = (o: Opt) => (EN ? o.nameEn : o.name);
-const optPeople = (o: Opt) => (EN ? o.peopleEn : o.people);
 
 const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg viewBox="0 0 30 52" aria-hidden="true">
@@ -143,11 +143,12 @@ export default function Booking() {
   const opt = B.options.find((o) => o.id === option)!;
   // total for a group and a length, from Wojtek's price list; null if the length isn't on it
   const priceOf = (o: (typeof B.options)[number], hours?: number) => (hours ? o.prices[Number(hours)] ?? null : null);
-  const priceText = (o: (typeof B.options)[number]) => {
-    if (!slot) return t(`od ${o.prices[1]} zł / h`, `from ${o.prices[1]} zł / h`);
-    const p = priceOf(o, slot.hours);
-    return p ? `${p} zł` : t('wycena u Wojtka', 'price from Wojtek');
+  // the total for the picked length; with no date, or a length not on the list, the price of one hour
+  const priceShow = (o: (typeof B.options)[number]) => {
+    const p = priceOf(o, slot?.hours);
+    return p ? { n: p, unit: 'zł' } : { n: o.prices[1], unit: 'zł/h' };
   };
+  const priceText = (o: (typeof B.options)[number]) => { const s = priceShow(o); return `${s.n} ${s.unit}`; };
   const daySlots = day ? byDay.get(key(day)) ?? [] : [];
   const slot = slots.find((s) => s.id === slotId) ?? null;
   const open = !!day || inquiry;
@@ -160,11 +161,17 @@ export default function Booking() {
     setError('');
   };
   const close = () => { setDay(null); setInquiry(false); setStatus('idle'); };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [open]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-      setError(t('Podaj imię i poprawny adres e-mail.', 'Please enter your name and a valid email address.'));
+    if (!form.name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim()) || form.phone.replace(/\D/g, '').length < 7) {
+      setError(t('Podaj imię, poprawny adres e-mail i numer telefonu.', 'Please enter your name, a valid email address and your phone number.'));
       return;
     }
     setError('');
@@ -173,7 +180,7 @@ export default function Booking() {
       slotId: slot ? slot.id : null,
       slotLabel: slot ? slotLabelPl(slot) : '',
       // in Polish for Wojtek; "· EN" tells him to answer in English
-      lesson: `${opt.name} (${opt.people})${slot ? ` · ${priceOf(opt, slot.hours) ? `${priceOf(opt, slot.hours)} zł` : 'wycena u Wojtka'}` : ''}${EN ? ' · EN' : ''}`,
+      lesson: `${opt.name} (${opt.people}) · ${priceText(opt)}${EN ? ' · EN' : ''}`,
       name: form.name.trim().slice(0, 100),
       phone: form.phone.trim().slice(0, 40),
       email: form.email.trim().slice(0, 120),
@@ -187,9 +194,11 @@ export default function Booking() {
       await addDoc(collection(db, 'requests'), request);
       // the message is saved; now the e-mails: one to Wojtek, a copy to the sender (EmailJS)
       setMailed(await mailBoth({
+        to_email: B.wojtekEmail,     // template 1 goes here (Wojtek; a test address for now)
+        wojtek_email: B.wojtekEmail, // template 2's Reply To: the sender's answer reaches Wojtek
         name: request.name,
         email: request.email,
-        phone: request.phone || '–',
+        phone: request.phone,
         termin: request.slotLabel || 'bez terminu (napisz, kiedy pasuje)',
         trening: request.lesson,
         wiadomosc: request.notes || '–',
@@ -210,10 +219,9 @@ export default function Booking() {
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  const price = <b>{priceText(opt)}</b>;
-
   return (
-    <div className={`bk${open ? ' bk--day' : ''}`}>
+    // the form closes with the little cross, a click outside the card, or Esc
+    <div className={`bk${open ? ' bk--day' : ''}`} onClick={(e) => { if (open && !(e.target as Element).closest('.bk__card')) close(); }}>
       {/* Wojtek with his board, standing in the bottom right corner of the screen, behind the panel */}
       <img className="bk__wojtek" src="./images/wojtek-board.webp" width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
       {/* the way over to Gniazdo LAB (published next to this page at /lab/): on its own, at the very bottom of the screen */}
@@ -282,57 +290,65 @@ export default function Booking() {
 
         {open && status !== 'sent' && (
           <form className="dayview" onSubmit={send} noValidate>
-            <div className="cal__head">
-              <button type="button" onClick={close} aria-label={t('Wróć do terminów', 'Back to the dates')}><Chevron dir="left" /></button>
-              <strong>{day ? `${DAYS[day.getDay()]}, ${day.getDate()} ${MONTHS_OF[day.getMonth()]}` : t('Wiadomość do Wojtka', 'Message to Wojtek')}</strong>
-              <span />
-            </div>
+            {/* poster layout: blocks with white gutters. The head block: the way back, the place with the
+                day and date under it (one size, one font), the start time with the length under it on the right */}
+            <button type="button" className="dv__close" onClick={close} aria-label={t('Zamknij', 'Close')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+            </button>
+            <header className="dv__head">
+              <h2 className="dv__title">
+                <span>{slot ? slot.place : t('Wiadomość do Wojtka', 'Message to Wojtek')}</span>
+                {day && <span className="dv__date">{DAYS[day.getDay()]}, {day.getDate()} {MONTHS_OF[day.getMonth()]}</span>}
+              </h2>
+              {slot && <p className="dv__time">{slot.time && <b>{slot.time.replace(/^0(\d:)/, '$1')}</b>}<b>{hoursLabel(slot.hours)}</b></p>}
+            </header>
 
-            {day && (
-              <fieldset>
-                <legend>{t('Termin', 'Date')}</legend>
-                <div className="chips">
-                  {daySlots.map((s) => (
-                    <button key={s.id} type="button" aria-pressed={slotId === s.id} disabled={s.taken} onClick={() => setSlotId(s.id)}>
-                      {s.taken ? `${t('Zajęte', 'Taken')} · ${s.place}` : `${s.time || TBC} · ${s.place} · ${hoursLabel(s.hours)}`}
-                    </button>
-                  ))}
-                </div>
-                {slot?.note && <p className="slot__note">{slot.note}</p>}
-              </fieldset>
-            )}
-
-            <fieldset>
-              <legend>{t('Trening', 'Session')}</legend>
-              <div className="opts">
-                {B.options.map((o) => (
-                  <button key={o.id} type="button" aria-pressed={option === o.id} onClick={() => setOption(o.id)}>
-                    <b>{optName(o)}</b>
-                    <span>{optPeople(o)}</span>
-                    <em>{priceText(o)}</em>
+            {/* more than one date that day: pick one */}
+            {day && daySlots.length > 1 && (
+              <div className="dv__slots" role="group" aria-label={t('Termin', 'Date')}>
+                {daySlots.map((s) => (
+                  <button key={s.id} type="button" className="dv__slot" aria-pressed={slotId === s.id} disabled={s.taken} onClick={() => setSlotId(s.id)}>
+                    <b>{s.place}</b>
+                    <span>{s.taken ? t('Zajęte', 'Taken') : `${hoursLabel(s.hours)} · ${s.time || TBC}`}</span>
                   </button>
                 ))}
               </div>
-              <p className="opts__pack">{EN ? B.packEn : B.pack}</p>
-            </fieldset>
+            )}
 
-            <div className="fields">
+            <div className="dv__sec">
+              <div className="opts" role="group" aria-label={t('Ile osób', 'How many people')}>
+                {B.options.map((o) => {
+                  const p = priceShow(o);
+                  return (
+                    <button key={o.id} type="button" aria-pressed={option === o.id} onClick={() => setOption(o.id)}>
+                      <b>{optName(o)}</b>
+                      <em>{p.n} {p.unit}</em>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="pack">
+                <b className="pack__name">{B.pack.name}</b>
+                <p>{EN ? B.pack.en : B.pack.pl}</p>
+                <b className="pack__price">{B.pack.price} zł</b>
+              </div>
+            </div>
+
+            <div className="dv__sec fields">
               <label><span>{t('Imię', 'Name')}</span><input type="text" autoComplete="given-name" required {...field('name')} /></label>
-              <label><span>E-mail</span><input type="email" autoComplete="email" required {...field('email')} /></label>
-              <label><span>{t('Telefon', 'Phone')} <small>{t('(opcjonalnie)', '(optional)')}</small></span><input type="tel" autoComplete="tel" {...field('phone')} /></label>
-              <label className="wide"><span>{day ? t('Co chcesz ogarnąć?', 'What do you want to work on?') : t('Kiedy, gdzie i co chcesz ogarnąć?', 'When, where and what do you want to work on?')}</span><textarea rows={2} placeholder={t('np. pierwsze 180, buttery, boxy', 'e.g. first 180, butters, boxes')} {...field('note')} /></label>
+              <label><span>{t('Telefon', 'Phone')}</span><input type="tel" autoComplete="tel" required {...field('phone')} /></label>
+              {/* an e-mail address can be long: a row of its own */}
+              <label className="wide"><span>E-mail</span><input type="email" autoComplete="email" required {...field('email')} /></label>
+              <label className="wide"><span>{day ? t('Co chcesz ogarnąć?', 'What do you want to work on?') : t('Kiedy, gdzie i co chcesz ogarnąć?', 'When, where and what do you want to work on?')}</span><textarea rows={1} {...field('note')} /></label>
             </div>
 
             {error && <p className="bk__error" role="alert">{error}</p>}
 
+            {/* the end: only the button (where, when and the price are already above) */}
             <div className="sum">
-              <p>
-                {slot ? <>{slot.time || TBC} · {slot.place} · {hoursLabel(slot.hours)} · </> : <>{t('Bez terminu', 'No date')} · </>}
-                {optName(opt)} · {price}
-              </p>
               <button type="submit" className="bk__send" disabled={status === 'sending' || (!!day && !slot)}>
-                {status === 'sending' ? t('Wysyłam…', 'Sending…') : t('Wyślij do Wojtka', 'Send to Wojtek')}
-                <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10" /></svg>
+                <span>{status === 'sending' ? t('Wysyłam…', 'Sending…') : t('Wyślij do Wojtka', 'Send to Wojtek')}</span>
+                <i aria-hidden="true"><svg viewBox="0 0 44 24"><path d="M2 12h38M30 3l10 9-10 9" /></svg></i>
               </button>
             </div>
           </form>

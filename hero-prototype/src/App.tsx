@@ -1159,6 +1159,19 @@ export default function App() {
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="7" result="grain" />
           <feDisplacementMap in="round" in2="grain" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
         </filter>
+        {/* the same edge for smaller type. A blur in pixels eats more of a small letter than of a big
+            one, so the smaller the type, the smaller the blur and the wobble: scaled from the headline
+            (about 80px) to 46px (ink-l), 36px (ink-m) and 26px (ink-s), so every size looks the same */}
+        {([['ink-l', 46], ['ink-m', 36], ['ink-s', 26]] as const).map(([id, px]) => (
+          <filter key={id} id={id} x="-3%" y="-3%" width="106%" height="106%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation={(1.4 * px) / 80} result="soft" />
+            <feComponentTransfer in="soft" result="round">
+              <feFuncA type="table" tableValues="0 0.1 0.68 1 1" />
+            </feComponentTransfer>
+            <feTurbulence type="fractalNoise" baseFrequency={(0.04 * 80) / px} numOctaves="1" seed="7" result="grain" />
+            <feDisplacementMap in="round" in2="grain" scale={(1.5 * px) / 80} xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        ))}
       </svg>
       <div className="stage" ref={stage}>
         <div className="ground" ref={ground} style={{ background: `rgb(${MIST.join(',')})` }} />

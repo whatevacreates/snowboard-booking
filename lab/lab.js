@@ -277,6 +277,7 @@
     renderCats(); renderBrands(); renderStyles(); renderLinks(); changed(); loadRank();
     $('#mbar-go').textContent = T('mbar.send');
     $('#snowtxt').textContent = T(running ? 'snow.off' : 'snow.on');
+    $('#snowbtn').setAttribute('aria-pressed', String(!running));
   }
   document.addEventListener('lab:lang', renderAll);
   renderAll();

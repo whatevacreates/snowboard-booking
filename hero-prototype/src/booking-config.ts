@@ -14,6 +14,10 @@ export const BOOKING = {
   // Empty -> messages only land in the admin app (/admin/).
   // Filled -> each message is e-mailed to Wojtek AND a copy goes to the person who wrote it.
   // Setup and the two template texts: hero-prototype/EMAILS.md
+  // Where the booking e-mails go (template 1's "To Email" is {{to_email}}).
+  // TEST: Eva's address until Wojtek's is set up – then put his e-mail here.
+  wojtekEmail: 'whatevacreates@gmail.com',
+
   emailjs: {
     publicKey: '',       // Account > General > Public Key
     serviceId: '',       // Email Services > the Gmail service, e.g. 'service_xxxxxxx'
@@ -27,14 +31,14 @@ export const BOOKING = {
     // name/people: Polish (also what Wojtek receives); nameEn/peopleEn: shown on the English site
     { id: '1', name: 'Solo', people: '1 osoba', nameEn: 'Solo', peopleEn: '1 person', count: 1, prices: { 1: 300, 2: 550, 3: 750 } },
     { id: '2', name: 'Duo', people: '2 osoby', nameEn: 'Duo', peopleEn: '2 people', count: 2, prices: { 1: 400, 2: 750, 3: 1050 } },
-    { id: '3', name: 'Ekipa', people: '3 osoby', nameEn: 'Crew', peopleEn: '3 people', count: 3, prices: { 1: 480, 2: 900, 3: 1250 } },
-    { id: '4', name: 'Ekipa', people: '4 osoby', nameEn: 'Crew', peopleEn: '4 people', count: 4, prices: { 1: 560, 2: 1050, 3: 1450 } },
-    { id: '5', name: 'Ekipa', people: '5–6 osób', nameEn: 'Crew', peopleEn: '5–6 people', count: 6, prices: { 1: 700, 2: 1300, 3: 1800 } },
+    { id: '3', name: 'Trio', people: '3 osoby', nameEn: 'Trio', peopleEn: '3 people', count: 3, prices: { 1: 480, 2: 900, 3: 1250 } },
+    // four is the most Wojtek takes in one group
+    { id: '4', name: '4 osoby', people: '4 osoby', nameEn: '4 people', peopleEn: '4 people', count: 4, prices: { 1: 560, 2: 1050, 3: 1450 } },
   ] as { id: string; name: string; people: string; nameEn: string; peopleEn: string; count: number; prices: Record<number, number> }[],
 
   // several sessions in one go: not a single slot, so it is asked for in the message
-  pack: 'Progress Pack: 3 sesje po 2 h, plan rozwoju i analiza nagrań wideo – 1450 zł. Napisz o nim w wiadomości.',
-  packEn: 'Progress Pack: 3 sessions of 2 h, a progression plan and video analysis – 1450 zł. Mention it in your message.',
+  // the package under the price list, in a block of its own
+  pack: { name: 'Progress Pack', price: 1450, pl: '3 sesje po 2 h, plan rozwoju i analiza nagrań wideo. Napisz o nim w wiadomości.', en: '3 sessions of 2 h, a progression plan and video analysis. Mention it in your message.' },
 
   // The dates, places and lengths are NOT here: Wojtek adds his own slots in the
   // admin app and they load live from Firebase (see firebase.ts).

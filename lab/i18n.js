@@ -44,6 +44,7 @@
     'form.p': ['Zaznacz tyle, ile chcesz. Wystarczy jedna kategoria albo jeden link. Im konkretniej, tym mocniejszy argument dla marki', 'Pick as much as you like. One category or one link is enough. The more specific you are, the stronger the case for the brand'],
     'mini.1': ['Bez zakładania konta', 'No account needed'],
     'mini.2': ['Głos potwierdzasz e-mailem', 'Email confirms your vote'],
+    'tester.alt': ['Wojtek z deską', 'Wojtek with his board'],
     'tester.s': ['25 lat na desce: puch, park i ulica', '25 years on a board: powder, park and street'],
     l1: ['Jaki sprzęt?', 'What gear?'],
     l2: ['Jakie marki?', 'Which brands?'],

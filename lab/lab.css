@@ -71,8 +71,9 @@ main, .foot { position: relative; z-index: 1; }
 .body { max-width: 46ch; }
 .small { font-size: var(--t-small); line-height: 1.3; color: var(--deep); }
 .label, .eyebrow { font-size: var(--t-label); font-weight: 700; letter-spacing: var(--caps); text-transform: uppercase; }
-.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; color: var(--slate); }
-.eyebrow::before { content: ''; width: 28px; height: 2px; background: currentColor; }
+/* the section labels: an outlined pill, like the tags in the hero */
+.eyebrow { display: flex; width: fit-content; align-items: center; height: 30px; padding: 0 14px; margin: 0 0 18px; border: 1.5px solid var(--title); border-radius: 99px; background: rgba(255, 255, 255, .8); color: var(--title); }
+.rules__in .eyebrow { margin-inline: auto; }
 .num { font-family: var(--head); line-height: 1; }
 
 /* ---------- pills (like ZAREZERWUJ and NAPISZ on the main site) ---------- */
@@ -230,17 +231,11 @@ main, .foot { position: relative; z-index: 1; }
 /* 01 steps: Wojtek cut-outs on snowy cards */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .step { position: relative; display: grid; gap: 10px; align-content: start; }
-.step__pic {
-  position: relative; aspect-ratio: 4 / 5; border-radius: var(--r); overflow: hidden;
-  background: linear-gradient(180deg, #a9c3e0 0%, #dbe6f2 55%, #fff 100%);
-}
-.step__pic::before { /* the mountains behind him */
-  content: ''; position: absolute; inset: auto -10% 18% -10%; height: 46%;
-  background: url('../images/peaks.webp') center bottom / cover no-repeat; opacity: .9;
-}
-.step__pic::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, #fff 70%); }
-.step__pic img { position: absolute; z-index: 1; left: 50%; bottom: 6%; height: 74%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 16px 16px rgba(20, 30, 60, .25)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-.step:hover .step__pic img { transform: translateX(-50%) translateY(-10px) rotate(-3deg); }
+/* a photo of Wojtek riding (from the original Gniazdo LAB page), the step's number over its top corner */
+.step__pic { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r); overflow: hidden; background: var(--mist); }
+.step__pic::after { content: ''; position: absolute; inset: 0 0 auto; height: 40%; background: linear-gradient(rgba(20, 30, 60, .35), transparent); pointer-events: none; } /* so the white number reads on bright snow */
+.step__pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.step:hover .step__pic img { transform: scale(1.04); }
 .step__n { position: absolute; z-index: 2; top: 14px; left: 18px; font-family: var(--head); font-size: 64px; line-height: 1; color: #fff; text-shadow: 0 2px 20px rgba(43, 68, 95, .35); }
 .step h3 { font-family: var(--head); font-size: var(--t-lead); line-height: 1; text-transform: uppercase; margin-top: 8px; }
 .step p { font-size: var(--t-small); line-height: 1.35; color: var(--deep); max-width: 32ch; }
@@ -249,11 +244,15 @@ main, .foot { position: relative; z-index: 1; }
 .sec--form { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(30px, 5vw, 90px); align-items: start; background: linear-gradient(var(--snow), var(--mist) 30%, var(--mist) 85%, var(--snow)); }
 .form-intro { position: sticky; top: 100px; display: grid; gap: 22px; }
 .form-intro .headline { font-size: calc(var(--headline) * .72); }
+/* while the intro sticks beside the form it has to fit the screen, name label included: Wojtek gets the height that is left */
+@media (min-width: 821px) { .tester img { width: clamp(200px, calc((100svh - 560px) * .83), 340px); } }
 .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-weight: 700; font-size: var(--t-small); }
 .ticks li::before { content: '✓'; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: var(--lime); color: var(--navy); font-size: 12px; }
-.tester { display: flex; align-items: center; gap: 16px; padding: 14px 20px 14px 14px; border-radius: var(--r); background: var(--navy); color: #fff; max-width: 420px; }
-.tester img { width: 74px; height: 74px; border-radius: 16px; object-fit: cover; }
-.tester div { display: grid; gap: 2px; font-size: var(--t-small); }
+/* the tester: the same cut-out of Wojtek with his board as on the booking screen, standing on the
+   section's snow; his name on a dark blue label beside his feet */
+.tester { display: flex; align-items: flex-end; gap: 4px; margin: 0; }
+.tester img { flex: none; display: block; width: min(56%, 300px); height: auto; -webkit-mask-image: linear-gradient(#000 78%, transparent 99%); mask-image: linear-gradient(#000 78%, transparent 99%); } /* the cut-out ends at the bottom of the picture: let him fade into the snow, not stop on a hard line */
+.tester figcaption { margin-bottom: 14%; display: grid; gap: 2px; width: fit-content; max-width: 240px; padding: 12px 20px; border-radius: 24px; background: var(--title); color: #fff; font-size: var(--t-small); }
 
 .form { display: grid; gap: 14px; }
 .fs { margin: 0; border: 0; padding: clamp(20px, 2.4vw, 32px); border-radius: var(--r); background: #fff; box-shadow: 0 1px 0 var(--line), 0 20px 40px -30px rgba(43, 68, 95, .35); display: grid; gap: 16px; min-width: 0; }
@@ -291,8 +290,8 @@ textarea { resize: vertical; }
 
 /* 03 queue: bars */
 .ranks { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 18px; }
-.rank { padding: 24px; border-radius: var(--r); background: var(--navy); color: #fff; }
-.rank .label { color: var(--lime); margin-bottom: 18px; }
+.rank { padding: 24px; border-radius: var(--r); background: var(--title); color: #fff; } /* the site's dark blue, as the buttons */
+.rank .label { color: #fff; margin-bottom: 18px; }
 .rank ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: r; }
 .rank li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; font-size: var(--t-small); counter-increment: r; }
 .rank li::before { content: counter(r, decimal-leading-zero); font-family: var(--head); font-size: 22px; color: rgba(255,255,255,.45); grid-row: span 2; margin-right: 4px; }
@@ -360,11 +359,21 @@ textarea { resize: vertical; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* SNOW OFF badge, bottom left, as on the main site */
-.snowbtn { position: fixed; z-index: 40; left: var(--edge); bottom: var(--edge); width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--title); }
-.snowbtn svg { width: 100%; height: 100%; overflow: visible; }
-.snowbtn text { font: 700 10.5px var(--display); letter-spacing: .12em; fill: currentColor; }
-.snowbtn svg > text { transform-origin: 50px 50px; animation: spin 18s linear infinite; }
-.snowbtn .flake { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+/* SNOW OFF: the main site's button (hero-prototype styles.css .snow-toggle), same size, type and crystal.
+   Still by default; the words turn only while the pointer or the keyboard is on it */
+.snowbtn { position: fixed; z-index: 40; left: max(var(--edge), env(safe-area-inset-left)); bottom: max(var(--edge), env(safe-area-inset-bottom)); width: 96px; aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--title); -webkit-tap-highlight-color: transparent; }
+.snowbtn > svg { grid-area: 1 / 1; }
+.snowbtn__ring { width: 100%; height: 100%; overflow: visible; }
+.snowbtn__ring text { font: 700 12.5px var(--display); letter-spacing: var(--caps); fill: currentColor; }
+.snowbtn__icon { width: 36%; height: 36%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.snowbtn__tip { fill: currentColor; stroke: none; }
+.snowbtn__core { stroke-width: 1.1; }
+.snowbtn__slash { stroke-width: 1.8; display: none; }
+.snowbtn[aria-pressed='true'] .snowbtn__slash { display: inline; }
+.snowbtn:hover .snowbtn__ring, .snowbtn:focus-visible .snowbtn__ring { animation: snow-turn 9s linear infinite; }
+.snowbtn:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+@keyframes snow-turn { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .snowbtn__ring { animation: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* reveal on scroll */
@@ -405,7 +414,7 @@ textarea { resize: vertical; }
   .ranks { grid-template-columns: 1fr; }
   .rulelist li { grid-template-columns: 44px 1fr; font-size: 15px; }
   .rulelist li::before { font-size: 32px; }
-  .snowbtn { width: 50px; height: 50px; bottom: 80px; left: 10px; }
+  .snowbtn { width: 72px; bottom: 76px; } /* the same button, a size smaller so it covers less of the form; above the phone bar */
   body { padding-bottom: 70px; }
 }
 @media (min-width: 700px) { .mbar { display: none !important; } }

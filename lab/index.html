@@ -94,25 +94,25 @@
       <h2 class="headline" data-t="h.jak">Od zgłoszenia do wyniku testu</h2>
       <ol class="steps">
         <li class="step">
-          <div class="step__pic"><img src="../images/rider11/f-00.webp" alt="" loading="lazy" /></div>
+          <div class="step__pic"><img src="./photos/jump-red.webp" alt="" width="800" height="1000" loading="lazy" /></div>
           <span class="step__n">01</span>
           <h3 data-t="st1.h">Zgłaszasz</h3>
           <p data-t="st1.p">Wybierasz kategorie i marki, wpisujesz modele albo wklejasz linki do produktów</p>
         </li>
         <li class="step">
-          <div class="step__pic"><img src="../images/rider10/f-30.webp" alt="" loading="lazy" /></div>
+          <div class="step__pic"><img src="./photos/powder.webp" alt="" width="800" height="1000" loading="lazy" /></div>
           <span class="step__n">02</span>
           <h3 data-t="st2.h">Społeczność głosuje</h3>
           <p data-t="st2.p">Każde potwierdzone zgłoszenie dokłada głos. Kolejka pokazuje, na co czeka najwięcej osób</p>
         </li>
         <li class="step">
-          <div class="step__pic"><img src="../images/slide/s-08.webp" alt="" loading="lazy" /></div>
+          <div class="step__pic"><img src="./photos/street.webp" alt="" width="800" height="1000" loading="lazy" /></div>
           <span class="step__n">03</span>
           <h3 data-t="st3.h">Wojtek idzie do marek</h3>
           <p data-t="st3.p">Z liczbami w ręku: „412 osób chce zobaczyć test Twojej deski”. Prosi o sprzęt do testu, nie o recenzję na zamówienie</p>
         </li>
         <li class="step">
-          <div class="step__pic"><img src="../images/rider11/f-30.webp" alt="" loading="lazy" /></div>
+          <div class="step__pic"><img src="./photos/jump-blue.webp" alt="" width="800" height="1000" loading="lazy" /></div>
           <span class="step__n">04</span>
           <h3 data-t="st4.h">Test i wyniki</h3>
           <p data-t="st4.p">Ten sam protokół dla każdego produktu, ocena 0–10, porównanie z konkurencją i link do zakupu z kodem GNIAZDO</p>
@@ -130,10 +130,10 @@
           <li data-t="mini.1">Bez zakładania konta</li>
           <li data-t="mini.2">Głos potwierdzasz e-mailem</li>
         </ul>
-        <div class="tester">
-          <img src="./avatar.webp" alt="" loading="lazy" />
-          <div><b>Wojtek „Gniazdo” Pawlusiak</b><span data-t="tester.s">25 lat na desce: puch, park i ulica</span></div>
-        </div>
+        <figure class="tester">
+          <img src="../images/wojtek-board.webp" alt="Wojtek z deską" data-ta="alt:tester.alt" width="1375" height="1659" loading="lazy" />
+          <figcaption><b>Wojtek „Gniazdo” Pawlusiak</b><span data-t="tester.s">25 lat na desce: puch, park i ulica</span></figcaption>
+        </figure>
       </div>
 
       <form class="form" id="form" novalidate>
@@ -276,11 +276,16 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- SNOW OFF / SNOW ON, the same button as on the main site (hero-prototype App.tsx, .snow-toggle) -->
   <button type="button" class="snowbtn" id="snowbtn" data-ta="aria-label:snow.l" aria-pressed="false">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <defs><path id="ring" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" /></defs>
-      <text><textPath href="#ring" id="snowtxt">SNOW OFF · SNOW OFF · </textPath></text>
-      <g class="flake"><path d="M50 36v28M38 43l24 14M38 57l24-14" /></g>
+    <svg class="snowbtn__ring" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><path id="ring" d="M50 50m-31.45 0a31.45 31.45 0 1 1 62.9 0a31.45 31.45 0 1 1-62.9 0" /></defs>
+      <text><textPath href="#ring" id="snowtxt" textLength="197.6" lengthAdjust="spacing">SNOW OFF · SNOW OFF · </textPath></text>
+    </svg>
+    <svg class="snowbtn__icon" viewBox="-12 -12 24 24" aria-hidden="true">
+      <g transform="rotate(0)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g><g transform="rotate(60)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g><g transform="rotate(120)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g><g transform="rotate(180)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g><g transform="rotate(240)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g><g transform="rotate(300)"><path d="M0-2.2V-9.4M0-4.6l-2.4-2.1M0-4.6l2.4-2.1M0-7.1l-1.6-1.4M0-7.1l1.6-1.4"/><path class="snowbtn__tip" d="M0-9.4l.75.95-.75.95-.75-.95z"/></g>
+      <path class="snowbtn__core" d="M0-2.2l1.9 1.1v2.2L0 2.2l-1.9-1.1v-2.2z"/>
+      <path class="snowbtn__slash" d="M-9-9 9 9"/>
     </svg>
   </button>
 
