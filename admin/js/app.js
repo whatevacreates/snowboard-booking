@@ -236,22 +236,24 @@ function renderRequests() {
     const done = r.status === 'done';
     const when = r.createdAt?.toDate ? fmtStamp.format(r.createdAt.toDate()) : '';
     const tel = (r.phone || '').replace(/[^\d+]/g, '');
+    const mail = encodeURIComponent((r.email || '').trim()).replace('%40', '@'); // only an address, nothing else gets into the link
+    const what = [r.lesson, r.level, r.people > 1 && !r.lesson ? `${r.people} os.` : ''].filter(Boolean).join(' · ');
     return `
     <li class="item item--req${done ? ' is-done' : ''}" data-id="${esc(r.id)}">
       <div class="item__main">
         <p class="item__date">${esc(when)}</p>
         <p class="item__title">${esc(r.name)}</p>
-        <p class="item__slot">${r.slotLabel ? esc(r.slotLabel) : 'Bez terminu (zwykła wiadomość)'}</p>
-        <p class="item__note">${esc(r.lesson)} · ${esc(r.level)}${r.people > 1 ? ` · ${esc(r.people)} os.` : ''}</p>
+        <p class="item__slot">${r.slotLabel ? esc(r.slotLabel.replace(/ h$/, '\u00a0h')) : 'Bez terminu (zwykła wiadomość)'}</p>
+        <p class="item__note">${esc(what)}</p>
         ${r.notes ? `<p class="item__notes">${esc(r.notes)}</p>` : ''}
-        <div class="contact">
-          ${tel ? `<a class="pill pill--link" href="tel:${esc(tel)}">Zadzwoń</a>` : ''}
-          ${r.email ? `<a class="pill pill--link" href="mailto:${esc(r.email)}">E-mail</a>` : ''}
-        </div>
       </div>
       <div class="item__actions">
         <button type="button" class="pill${done ? ' pill--done' : ''}" data-act="done" aria-pressed="${done}">${done ? 'Zrobione ✓' : 'Zrobione?'}</button>
       </div>
+      ${tel || mail ? `<div class="contact">
+        ${tel ? `<p><span>Telefon</span><b>${esc(r.phone)}</b></p><a class="pill pill--link" href="tel:${esc(tel)}">Zadzwoń</a>` : ''}
+        ${mail ? `<p><span>E-mail</span><b>${esc(r.email)}</b></p><a class="pill pill--link" href="mailto:${esc(mail)}">Napisz</a>` : ''}
+      </div>` : ''}
     </li>`;
   }).join('');
 }

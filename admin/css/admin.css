@@ -178,7 +178,12 @@ input:focus { border-color: var(--title); outline: none; }
 .item.is-taken .item__title { opacity: 0.45; text-decoration: line-through; text-decoration-thickness: 2px; }
 .item.is-done { opacity: 0.5; box-shadow: inset 0 0 0 1px rgba(43, 68, 95, 0.1); }
 
-.contact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* the person's phone and e-mail, written out (to read or copy), each with its button */
+.contact { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.contact p { display: grid; }
+.contact span { font-size: 11px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; color: var(--deep); }
+.contact b { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; user-select: text; }
+.contact .pill { min-height: 44px; min-width: 96px; justify-content: center; }
 
 .pill {
   display: inline-flex; align-items: center;
