@@ -135,6 +135,28 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   .intro { font-size: 15px; }
 }
 
+/* ---------- the words in index.html, before the script runs (phones only) ----------
+   The same sizes and places App.tsx works out for a phone (pFs, pHead, pText), so nothing moves
+   when React takes over. Change them there: change them here */
+.shell { display: none; }
+@media (max-width: 699px) {
+  .shell {
+    --vh: 1vh;
+    --fs: min(17.5vw, calc(var(--vh) * 7.8));
+    display: block;
+    position: fixed;
+    left: 7vw;
+    top: max(calc(var(--vh) * 9.5), 70px);
+    color: var(--title);
+  }
+  @supports (height: 1dvh) { .shell { --vh: 1dvh; } }
+  :root[lang='en'] .shell { display: none; }
+  .shell h1 { margin: 0; font: 400 var(--fs) / var(--lh-head) var(--head); letter-spacing: var(--head-track); text-transform: uppercase; white-space: nowrap; }
+  .shell h1 span { display: block; }
+  .shell p { position: absolute; left: 0; top: calc(2.8 * var(--fs) + 2vw); margin: 0; font: var(--w-text) 15px / var(--lh-text) var(--display); white-space: nowrap; }
+  .shell strong { font-weight: var(--w-strong); }
+}
+
 /* ---------- text blocks along the scroll ----------
    Same rules as the first screen, from sketch-wojtek_2.psd:
    - title: Schabo caps, 1.6 times the size of the first screen's headline, line height = size,

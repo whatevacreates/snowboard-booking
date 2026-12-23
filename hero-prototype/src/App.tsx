@@ -210,7 +210,14 @@ const DEPTH: Record<(typeof WORLD_LAYERS)[number], number> = {
   front: 2.2,
 };
 
+// Phones load smaller copies of the big pictures (name-s.webp; the powder frames in powder-s/),
+// made with tools/phone_images.sh. Decided once, when the page opens.
+const PHONE = window.innerWidth < 700;
+const pic4 = (name: string) => `./images/${name}${PHONE ? '-s' : ''}.webp`;
+
 export default function App() {
+  // the valley's pictures, the booking photo and Wojtek's dates wait until the first screen is in
+  const [later, setLater] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const wImg = useRef<HTMLImageElement>(null);
   const wCanvas = useRef<HTMLCanvasElement>(null);
@@ -297,25 +304,57 @@ export default function App() {
     // again while scrolling: a tile whose picture is not ready shows as an empty rectangle.)
     type Pic = ImageBitmap | HTMLImageElement;
     let alive = true;
-    const loadPic = (src: string, done: (pic: Pic) => void, width?: number) => {
-      const viaImg = () => {
+    const loadPic = (src: string, done: (pic: Pic) => void) => {
+      const viaImg = () => new Promise<void>((ok) => {
         const im = new Image();
-        im.onload = () => { if (alive) done(im); };
+        im.onload = () => { if (alive) done(im); ok(); };
+        im.onerror = () => ok();
         im.src = src;
-      };
+      });
       if (!('createImageBitmap' in window)) return viaImg();
-      fetch(src)
-        .then((r) => r.blob())
-        .then((b) => createImageBitmap(b, width ? { resizeWidth: width, resizeQuality: 'high' } : undefined))
+      return fetch(src)
+        .then((r) => { if (!r.ok) throw new Error(`${r.status} ${src}`); return r.blob(); })
+        .then((b) => createImageBitmap(b))
         .then((bm) => { if (alive) done(bm); else bm.close(); })
         .catch(viaImg);
     };
     const num = (i: number) => String(i).padStart(2, '0');
 
+    // The loading queue: pictures come a few at a time, in the order the scroll needs them, so the
+    // first screen never shares a slow connection with pictures from further down. Someone who
+    // scrolls ahead moves what they are about to see to the front (hurry).
+    type Job = { group: string; run: () => Promise<void> };
+    let jobs: Job[] = [];
+    let running = 0;
+    const pump = () => {
+      while (alive && running < 6 && jobs.length) {
+        running++;
+        jobs.shift()!.run().catch(() => {}).finally(() => { running--; pump(); });
+      }
+    };
+    const add = (group: string, src: string, done: (pic: Pic) => void) => { jobs.push({ group, run: () => loadPic(src, done) }); };
+    let hurried = '';
+    const hurry = (group: string) => {
+      if (hurried === group) return;
+      hurried = group;
+      jobs = [...jobs.filter((j) => j.group === group), ...jobs.filter((j) => j.group !== group)];
+    };
+    // every 4th frame first, then the ones between: a rough animation is there early and fills in
+    const coarse = (n: number) => Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === 0);
+    const fine = (n: number) => Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 !== 0);
+    // the loaded frame closest to the wanted one (the wanted one itself if none is in yet)
+    const nearest = (list: (Pic | undefined)[], i: number) => {
+      for (let d = 0; d < list.length; d++) {
+        if (list[i - d]) return i - d;
+        if (list[i + d]) return i + d;
+      }
+      return i;
+    };
+
     // Wojtek's jump
     const frames: (Pic | undefined)[] = new Array(JUMP_FRAMES);
     let drawn = -1;
-    for (let i = 0; i < JUMP_FRAMES; i++) loadPic(`./images/rider11/f-${num(i)}.webp`, (pic) => { frames[i] = pic; if (i === 0) drawn = -1; });
+    const addJump = (i: number) => add('jump', `./images/rider11/f-${num(i)}.webp`, (pic) => { frames[i] = pic; if (i === 0) drawn = -1; });
     const drawFrame = (i: number) => {
       const cv = riderCanvas.current;
       const im = frames[i];
@@ -329,29 +368,30 @@ export default function App() {
 
     // the W and the six mist pictures
     let wPic: Pic | undefined;
-    loadPic('./images/w-float.webp', (pic) => { wPic = pic; wKey = ''; });
+    const addW = () => add('w', './images/w-float.webp', (pic) => { wPic = pic; wKey = ''; });
     const mistPics: Record<string, Pic> = {};
-    for (let i = 1; i <= 6; i++) loadPic(`./images/mist-${i}.webp`, (pic) => { mistPics[`mist-${i}`] = pic; });
+    const addMist = (i: number) => add('mist', pic4(`mist-${i}`), (pic) => { mistPics[`mist-${i}`] = pic; });
     const MIST_AR = 900 / 1440; // height / width of a mist picture
 
-    // the powder frames for "Dla kogo?", loaded once the page is up (they are needed late)
+    // the powder frames for "Dla kogo?" (phones: half-size copies)
     const powFrames: (Pic | undefined)[] = new Array(POW_FRAMES);
-    let powAsked = false;
-    const loadPowder = () => {
-      if (powAsked) return;
-      powAsked = true;
-      for (let i = 0; i < POW_FRAMES; i++) loadPic(`./images/powder/p-${num(i)}.webp`, (pic) => { powFrames[i] = pic; }, window.innerWidth < 700 ? Math.max(2, Math.round(POW_META.frames[i][2] / 2)) : undefined); // phones get half-size frames
-    };
-    const powTimer = window.setTimeout(loadPowder, 1200);
-    // Wojtek's boardslide on the last block, loaded a little later
+    const addPowder = (i: number) => add('powder', `./images/powder${PHONE ? '-s' : ''}/p-${num(i)}.webp`, (pic) => { powFrames[i] = pic; });
+    // Wojtek's boardslide on the last block
     const tapFrames: (Pic | undefined)[] = [];
-    let tapAsked = false;
-    const loadTap = () => {
-      if (tapAsked) return;
-      tapAsked = true;
-      SLIDE_META.frames.forEach((_, i) => loadPic(`./images/slide/s-${num(i)}.webp`, (pic) => { tapFrames[i] = pic; }));
-    };
-    const tapTimer = window.setTimeout(loadTap, 2200);
+    const addTap = (i: number) => add('tap', `./images/slide/s-${num(i)}.webp`, (pic) => { tapFrames[i] = pic; });
+
+    // the order everything loads in. A phone starts with the small W (the <img> below) and gets
+    // the full picture, for the zoom, once the jump is in
+    if (!PHONE) addW();
+    coarse(JUMP_FRAMES).forEach(addJump); // starts with frame 0, the first screen's Wojtek
+    for (let i = 1; i <= 6; i++) addMist(i);
+    jobs.push({ group: 'later', run: async () => { setLater(true); } });
+    fine(JUMP_FRAMES).forEach(addJump);
+    if (PHONE) addW();
+    coarse(POW_FRAMES).forEach(addPowder);
+    SLIDE_META.frames.forEach((_, i) => addTap(i));
+    fine(POW_FRAMES).forEach(addPowder);
+    pump();
     let tapDirty = false;
     type Grain = { x: number; y: number; vx: number; vy: number; r: number; age: number; life: number; front: boolean };
     const dust: Grain[] = [];
@@ -440,6 +480,7 @@ export default function App() {
     const readScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       target = max > 0 ? clamp(window.scrollY / (max * HERO_SHARE), 0, 1 / HERO_SHARE) : 0;
+      if (target > 0.1) setLater(true); // already on the way down: the valley and the dates are next
     };
     const onMove = (e: PointerEvent) => {
       mx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -786,7 +827,7 @@ export default function App() {
         if (!on) {
           if (powderDirty) { fresh(fxPowder.current, vw, vh, 1); powderDirty = false; }
         } else {
-          loadPowder();
+          hurry('powder');
           powderDirty = true;
           // everything of this moment is drawn into one canvas, back to front
           const ctx = fresh(fxPowder.current, vw, vh, Math.min(window.devicePixelRatio || 1, 1.5));
@@ -817,7 +858,7 @@ export default function App() {
           // Wojtek: the frame's anchor on the middle of the screen, growing a little as he comes
           // at us. He is never see-through: he is simply there, inside the cloud, until the
           // whiteout takes him
-          const fi = Math.min(POW_FRAMES - 1, Math.floor(u * POW_FRAMES));
+          const fi = nearest(powFrames, Math.min(POW_FRAMES - 1, Math.floor(u * POW_FRAMES)));
           const fr = powFrames[fi];
           const ro = (t > POW_T.ride[0] - 0.06 ? 1 : 0) * (1 - smooth(ramp(t, POW_T.white[0] + 0.06, POW_T.white[1])));
           if (fr && ro > 0.003) {
@@ -856,7 +897,7 @@ export default function App() {
       if (TAP_BEAT >= 0 && fxTap.current && tapLine.fs > 0) {
         const s = ramp(t, TAP_T[0], TAP_T[1]);
         const on = !reduce && t > TAP_T[0] - 0.01 && s < 1;
-        if (t > TAP_T[0] - 0.08) loadTap();
+        if (t > TAP_T[0] - 0.08) hurry('tap');
         // the frame for this moment: the ollie while he flies in, the slide along the line,
         // the last frame as he drops off (or the nearest one that has arrived)
         const SM = SLIDE_META;
@@ -1010,7 +1051,8 @@ export default function App() {
       const visible = p < JUMP[1] + 0.01;
       rider.style.visibility = visible ? 'visible' : 'hidden';
       if (visible) {
-        const fi = Math.min(JUMP_FRAMES - 1, Math.round(j * (JUMP_FRAMES - 1)));
+        const want = Math.min(JUMP_FRAMES - 1, Math.round(j * (JUMP_FRAMES - 1)));
+        const fi = nearest(frames, want); // the same one, once all frames are in
         drawFrame(fi);
         const m = META[fi];
         // he gets smaller as we zoom in: riding away from us into the W
@@ -1069,9 +1111,9 @@ export default function App() {
         sh.style.transform = `translate(-50%, -50%) scale(${fi < TAKEOFF ? 1 : 1 + air0 * 0.15})`;
 
         // after the top of the jump he falls behind the W
-        rider.style.zIndex = fi > APEX ? '1' : '3'; // from the frame after the top his board is already behind the peak
+        rider.style.zIndex = want > APEX ? '1' : '3'; // from the frame after the top his board is already behind the peak
         // gone while he is still hidden behind the peaks
-        rider.style.opacity = String(1 - smooth(clamp((fi - (APEX + 4)) / 4)));
+        rider.style.opacity = String(1 - smooth(clamp((want - (APEX + 4)) / 4)));
 
       }
     };
@@ -1098,8 +1140,6 @@ export default function App() {
       window.removeEventListener('touchmove', own);
       window.removeEventListener('keydown', ownKey);
       cancelAnimationFrame(raf);
-      window.clearTimeout(powTimer);
-      window.clearTimeout(tapTimer);
       alive = false;
       snow?.stop();
       window.removeEventListener('scroll', readScroll);
@@ -1131,7 +1171,7 @@ export default function App() {
         {trees.map((t, i) => (
           <image
             key={i}
-            href={t.src}
+            href={later ? t.src : undefined}
             x={t.x.toFixed(1)}
             y={t.y.toFixed(1)}
             width={t.w.toFixed(1)}
@@ -1178,12 +1218,12 @@ export default function App() {
         <div className="world" ref={world} aria-hidden="true">
           <div className="sky" />
           <div className="layer layer--peaks" ref={(el) => { layerEls.current.peaks = el; }}>
-            <img src="./images/peaks.webp" alt="" />
+            <img src={later ? pic4('peaks') : undefined} alt="" />
             <div className="haze" />
           </div>
           <div className="banks banks--high">
             {BANKS.slice(0, 3).map((b, i) => (
-              <img key={i} src={`./images/${b.img}.webp`} alt=""
+              <img key={i} src={later ? pic4(b.img) : undefined} alt=""
                 style={{ top: `${b.top}%`, width: `${b.w}vw`, opacity: b.op, animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }} />
             ))}
           </div>
@@ -1191,7 +1231,7 @@ export default function App() {
           {treeLayer('mid', scene.midPath, 'url(#gm)', scene.midTrees)}
           <div className="banks banks--low">
             {BANKS.slice(3).map((b, i) => (
-              <img key={i} src={`./images/${b.img}.webp`} alt=""
+              <img key={i} src={later ? pic4(b.img) : undefined} alt=""
                 style={{ top: `${b.top}%`, width: `${b.w}vw`, opacity: b.op, animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }} />
             ))}
           </div>
@@ -1235,7 +1275,7 @@ export default function App() {
         <div className="w-shadow" ref={wShadow} aria-hidden="true"><i /><b /></div>
 
         {/* the W picture is only the source; it is drawn into the canvas (see the scroll loop) */}
-        <img ref={wImg} className="w-src" src="./images/w-float.webp" alt="" width={IMG_W} height={IMG_H} fetchPriority="high" />
+        <img ref={wImg} className="w-src" src={pic4('w-float')} alt="" width={IMG_W} height={IMG_H} fetchPriority="high" />
         <canvas ref={wCanvas} className="w" role="img" aria-label={t('Góry w kształcie litery W', 'Mountains in the shape of the letter W')} />
 
 
@@ -1321,7 +1361,7 @@ export default function App() {
           </button>
         )}
         <div className="booking" ref={bookingEl} id="rezerwacja">
-          <Booking />
+          <Booking ready={later} photo={pic4('wojtek-board')} />
         </div>
         <p className="hint" ref={hint}>
           {/* the arrow from Eva's sketch, in the headline colour; a click glides to the next headline */}

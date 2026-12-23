@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, where } from 'firebase/firestore';
 import { BOOKING as B } from './booking-config';
-import { db, type Slot } from './firebase';
+import type { Slot } from './firebase'; // the type only: the code itself loads on demand
 import './booking-slots.css';
 import { EN, t } from './lang';
 
@@ -71,7 +70,8 @@ const mailBoth = async (params: Record<string, string>) => {
   return copy;
 };
 
-export default function Booking() {
+/** ready: the first screen is in, so the photo and the dates may load */
+export default function Booking({ ready, photo }: { ready: boolean; photo: string }) {
   const todayKey = key(new Date());
 
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -104,19 +104,19 @@ export default function Booking() {
       setLoaded(true);
       return;
     }
-    const q = query(collection(db, 'slots'), where('date', '>=', todayKey), orderBy('date'));
-    return onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<Slot, 'id'>) }))
-          .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
-        setSlots(list);
+    if (!ready) return;
+    let stop = () => {};
+    let gone = false;
+    const failed = (err: unknown) => { console.error(err); setLoaded(true); };
+    import('./firebase').then(({ watchSlots }) => {
+      if (gone) return;
+      stop = watchSlots(todayKey, (list) => {
+        setSlots(list.sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))));
         setLoaded(true);
-      },
-      (err) => { console.error(err); setLoaded(true); },
-    );
-  }, [todayKey]);
+      }, failed);
+    }).catch(failed);
+    return () => { gone = true; stop(); };
+  }, [todayKey, ready]);
 
 
   // a picked slot that got taken or deleted meanwhile is dropped
@@ -187,11 +187,11 @@ export default function Booking() {
       level: '',
       people: opt.count,
       notes: form.note.trim().slice(0, 2000),
-      createdAt: serverTimestamp(),
       status: 'new',
     };
     try {
-      await addDoc(collection(db, 'requests'), request);
+      const { sendRequest } = await import('./firebase');
+      await sendRequest(request); // (it adds the time)
       // the message is saved; now the e-mails: one to Wojtek, a copy to the sender (EmailJS)
       setMailed(await mailBoth({
         to_email: B.wojtekEmail,     // template 1 goes here (Wojtek; a test address for now)
@@ -223,7 +223,7 @@ export default function Booking() {
     // the form closes with the little cross, a click outside the card, or Esc
     <div className={`bk${open ? ' bk--day' : ''}`} onClick={(e) => { if (open && !(e.target as Element).closest('.bk__card')) close(); }}>
       {/* Wojtek with his board, standing in the bottom right corner of the screen, behind the panel */}
-      <img className="bk__wojtek" src="./images/wojtek-board.webp" width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
+      <img className="bk__wojtek" src={ready ? photo : undefined} width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
       {/* the way over to Gniazdo LAB (published next to this page at /lab/): on its own, at the very bottom of the screen */}
       {!open && (
         <p className="bk__lab">

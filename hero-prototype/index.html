@@ -6,13 +6,19 @@
     <title>Wojtek Pawlusiak</title>
     <meta name="description" content="Więcej trików, więcej stylu, więcej funu. Indywidualne treningi snowboardowe z Wojtkiem Pawlusiakiem. Zarezerwuj termin." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Unbounded:wght@800&display=swap" rel="stylesheet" />
-    <link rel="preload" as="image" href="./images/w-float.webp" fetchpriority="high" />
+    <!-- only what the first screen needs; everything else loads in scroll order (see the queue in App.tsx).
+         Phones (under 700px, as in App.tsx) get the smaller W -->
+    <link rel="preload" as="image" href="./images/w-float-s.webp" media="(max-width: 699.98px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="./images/w-float.webp" media="(min-width: 700px)" fetchpriority="high" />
+    <link rel="preload" as="font" type="font/otf" href="/fonts/SCHABO-Condensed.otf" crossorigin />
+    <link rel="preload" as="font" type="font/otf" href="/fonts/HKGroteskWide-Medium.otf" crossorigin />
+    <link rel="preload" as="fetch" href="./images/rider11/f-00.webp" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- the first screen's words for phones, there before the script is; React replaces them with the
+         same words in the same place (.shell in styles.css). Polish only: English waits for the script -->
+    <script>try{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('wp-lang');if(l==='en')document.documentElement.lang='en'}catch(e){}</script>
+    <div id="root"><div class="shell"><h1><span>Więcej trików. </span><span>Więcej stylu. </span><span>Więcej funu</span></h1><p>Odkryj nowy wymiar snowboardu<br />podczas indywidualnego treningu<br />z&nbsp;<strong>Wojtkiem Pawlusiakiem</strong></p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
