@@ -339,7 +339,7 @@ export default function Booking({ ready, photo }: { ready: boolean; photo: strin
               <label><span>{t('Telefon', 'Phone')}</span><input type="tel" autoComplete="tel" required {...field('phone')} /></label>
               {/* an e-mail address can be long: a row of its own */}
               <label className="wide"><span>E-mail</span><input type="email" autoComplete="email" required {...field('email')} /></label>
-              <label className="wide"><span>{day ? t('Co chcesz ogarnąć?', 'What do you want to work on?') : t('Kiedy, gdzie i co chcesz ogarnąć?', 'When, where and what do you want to work on?')}</span><textarea rows={1} {...field('note')} /></label>
+              <label className="wide"><span>{day ? t('Co chcesz ogarnąć?', 'What do you want to work on?') : t('Kiedy, gdzie i co chcesz ogarnąć?', 'When, where and what do you want to work on?')}</span><span className="grow" data-text={`${form.note} `}><textarea rows={1} {...field('note')} /></span></label>
             </div>
 
             {error && <p className="bk__error" role="alert">{error}</p>}

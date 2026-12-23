@@ -780,7 +780,7 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 .dv__sec.fields { margin-top: var(--sp); }
 .fields label { display: grid; gap: 4px; }
 .fields .wide { grid-column: 1 / -1; }
-.fields input, .fields textarea {
+.fields input, .fields textarea, .grow::after {
   width: 100%;
   padding: 4px 0 8px;
   border: 0;
@@ -796,7 +796,13 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
 /* the lines run on to the card's edges: the outer fields reach out through the margin, the text stays in line */
 .fields > label:first-child input { width: calc(100% + var(--pad)); margin-left: calc(-1 * var(--pad)); padding-left: var(--pad); }
 .fields > label:nth-child(2) input { width: calc(100% + var(--pad)); margin-right: calc(-1 * var(--pad)); }
-.fields .wide input, .fields .wide textarea { width: calc(100% + 2 * var(--pad)); margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); }
+.fields .wide input, .fields .wide textarea, .fields .wide .grow::after { width: calc(100% + 2 * var(--pad)); margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); }
+/* the message grows with what is written: an invisible copy of the text (data-text, Booking.tsx) lies in
+   the same grid cell and sets the height. (field-sizing: content does the same, but not in older Safari) */
+.grow { display: grid; min-width: 0; letter-spacing: normal; text-transform: none; }
+.grow > textarea, .grow::after { grid-area: 1 / 1; min-width: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: normal; }
+.grow::after { content: attr(data-text); visibility: hidden; pointer-events: none; }
+.grow > textarea { height: 100%; }
 .fields input:focus, .fields textarea:focus { border-bottom-color: var(--accent); }
 .fields textarea::placeholder { color: rgba(43, 68, 95, 0.45); }
 
