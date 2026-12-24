@@ -19,10 +19,10 @@ export const BOOKING = {
   wojtekEmail: 'whatevacreates@gmail.com',
 
   emailjs: {
-    publicKey: '',       // Account > General > Public Key
-    serviceId: '',       // Email Services > the Gmail service, e.g. 'service_xxxxxxx'
-    toWojtek: '',        // template id of "Nowa wiadomość ze strony" (sent to Wojtek)
-    toSender: '',        // template id of "Kopia Twojej wiadomości" (sent to the visitor)
+    publicKey: 'Y3Qqml7x2tlqWocWw',       // Account > General > Public Key
+    serviceId: 'service_tjzbi6n',       // Email Services > the Gmail service, e.g. 'service_xxxxxxx'
+    toWojtek: 'template_zy76emh',        // template id of "Nowa wiadomość ze strony" (sent to Wojtek)
+    toSender: 'template_bpskajh',        // template id of "Kopia Twojej wiadomości" (sent to the visitor)
   },
 
   // Wojtek's price list (Instagram, 8 Dec 2026): total price by group size and length in hours.

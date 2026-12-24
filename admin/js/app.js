@@ -21,10 +21,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 const pad = (n) => String(n).padStart(2, '0');
 const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDay = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtMonth = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
+const fmtWeekday = new Intl.DateTimeFormat('pl-PL', { weekday: 'long' });
 const fmtStamp = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hoursLabel = (h) => `${String(h).replace('.', ',')} h`;
+const ARROW = '<i aria-hidden="true"><svg viewBox="0 0 44 24"><path d="M2 12h38M30 3l10 9-10 9"/></svg></i>';
 const todayKey = () => keyOf(new Date());
 
 let unsubs = [];
@@ -122,8 +124,17 @@ function showError(listId, err) {
   $(listId).innerHTML = `<li class="empty">Brak dostępu. To konto nie jest jeszcze dodane jako admin.</li>`;
 }
 
+// the line under the hello: what is waiting for him
+const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+function renderLead() {
+  const fresh = requests.filter((r) => r.status !== 'done').length;
+  const free = slots.filter((s) => !s.taken).length;
+  $('lead').textContent = `${fresh ? `${fresh} ${plural(fresh, 'nowe zapytanie', 'nowe zapytania', 'nowych zapytań')}` : 'Brak nowych zapytań'}, ${free ? `${free} ${plural(free, 'wolny termin', 'wolne terminy', 'wolnych terminów')}` : 'brak wolnych terminów'}`;
+}
+
 // ---------- slots ----------
 function renderSlots() {
+  renderLead();
   const places = [...new Set(['Czarna Góra', ...slots.map((s) => s.place)])];
   $('places').innerHTML = places.map((p) => `<option value="${esc(p)}">`).join('');
 
@@ -131,18 +142,20 @@ function renderSlots() {
     $('slot-list').innerHTML = '<li class="empty">Brak terminów. Dodaj pierwszy, pojawi się od razu na stronie.</li>';
     return;
   }
-  $('slot-list').innerHTML = slots.map((s) => `
-    <li class="item${s.taken ? ' is-taken' : ''}" data-id="${esc(s.id)}">
-      <div class="item__main">
-        <p class="item__date">${esc(fmtDay.format(parseKey(s.date)))}${s.time ? ` · ${esc(s.time)}` : ''}</p>
-        <p class="item__title">${esc(s.place)} · ${hoursLabel(s.hours)}</p>
-        ${s.note ? `<p class="item__note">${esc(s.note)}</p>` : ''}
+  // the same ticket as in the booking (Booking.tsx): the day | how long, from when | the place
+  $('slot-list').innerHTML = slots.map((s) => {
+    const d = parseKey(s.date);
+    return `
+    <li class="date${s.taken ? ' is-taken' : ''}" data-id="${esc(s.id)}">
+      <p class="date__day"><b>${d.getDate()}</b><span>${esc(fmtMonth.format(d))}</span></p>
+      <p class="date__dur"><b>${esc(hoursLabel(s.hours).replace(' ', ''))}</b>${s.time ? `<b>${esc(s.time.replace(/^0(\d:)/, '$1'))}</b>` : ''}</p>
+      <p class="date__place"><b${s.place.length > 18 ? ' class="is-long"' : ''}>${esc(s.place)}</b><span>${esc(fmtWeekday.format(d))}${s.note ? `<br>${esc(s.note)}` : ''}</span></p>
+      <div class="date__acts">
+        <button type="button" class="state" data-act="toggle" aria-pressed="${!!s.taken}">${s.taken ? 'Zajęty' : 'Wolny'}</button>
+        <button type="button" class="del" data-act="delete">Usuń</button>
       </div>
-      <div class="item__actions">
-        <button type="button" class="pill${s.taken ? ' pill--taken' : ''}" data-act="toggle" aria-pressed="${!!s.taken}">${s.taken ? 'Zajęty' : 'Wolny'}</button>
-        <button type="button" class="icon-btn" data-act="delete" aria-label="Usuń termin">Usuń</button>
-      </div>
-    </li>`).join('');
+    </li>`;
+  }).join('');
 }
 
 $('slot-list').addEventListener('click', async (e) => {
@@ -224,6 +237,7 @@ function alertInline(text) {
 
 // ---------- requests ----------
 function renderRequests() {
+  renderLead();
   const fresh = requests.filter((r) => r.status !== 'done').length;
   $('badge').hidden = !fresh;
   $('badge').textContent = fresh;
@@ -241,18 +255,18 @@ function renderRequests() {
     return `
     <li class="item item--req${done ? ' is-done' : ''}" data-id="${esc(r.id)}">
       <div class="item__main">
+        <h2 class="item__title">${esc(r.name)}</h2>
         <p class="item__date">${esc(when)}</p>
-        <p class="item__title">${esc(r.name)}</p>
         <p class="item__slot">${r.slotLabel ? esc(r.slotLabel.replace(/ h$/, '\u00a0h')) : 'Bez terminu (zwykła wiadomość)'}</p>
         <p class="item__note">${esc(what)}</p>
-        ${r.notes ? `<p class="item__notes">${esc(r.notes)}</p>` : ''}
       </div>
       <div class="item__actions">
-        <button type="button" class="pill${done ? ' pill--done' : ''}" data-act="done" aria-pressed="${done}">${done ? 'Zrobione ✓' : 'Zrobione?'}</button>
+        <button type="button" class="outline${done ? ' is-on' : ''}" data-act="done" aria-pressed="${done}">${done ? 'Zrobione ✓' : 'Zrobione?'}</button>
       </div>
+      ${r.notes ? `<p class="item__notes">${esc(r.notes)}</p>` : ''}
       ${tel || mail ? `<div class="contact">
-        ${tel ? `<p><span>Telefon</span><b>${esc(r.phone)}</b></p><a class="pill pill--link" href="tel:${esc(tel)}">Zadzwoń</a>` : ''}
-        ${mail ? `<p><span>E-mail</span><b>${esc(r.email)}</b></p><a class="pill pill--link" href="mailto:${esc(mail)}">Napisz</a>` : ''}
+        ${tel ? `<p><span>Telefon</span><b>${esc(r.phone)}</b></p><a class="go" href="tel:${esc(tel)}"><span>Zadzwoń</span>${ARROW}</a>` : ''}
+        ${mail ? `<p><span>E-mail</span><b>${esc(r.email)}</b></p><a class="go" href="mailto:${esc(mail)}"><span>Napisz</span>${ARROW}</a>` : ''}
       </div>` : ''}
     </li>`;
   }).join('');

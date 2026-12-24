@@ -17,21 +17,28 @@
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
+  <!-- the printed edge of the big Schabo words, the same as on the site (hero-prototype/src/App.tsx, #ink) -->
+  <svg class="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="ink" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
+      <feComponentTransfer in="soft" result="round"><feFuncA type="table" tableValues="0 0.1 0.68 1 1"/></feComponentTransfer>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="7" result="grain"/>
+      <feDisplacementMap in="round" in2="grain" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+  <img class="wojtek" src="img/wojtek.webp" alt="" width="640" height="772">
   <!-- Login -->
   <main id="login-view" class="login" hidden>
-    <img class="login__w" src="img/w.webp" alt="" width="260" height="285">
-    <h1 class="login__title">Terminy</h1>
-    <p class="login__sub">Panel Wojtka</p>
-    <form id="login-form" class="card stack" novalidate>
+    <h1 class="title"><span>Cześć,</span> <span>Wojtek</span></h1>
+    <p class="lead">Zaloguj się do swoich terminów.</p>
+    <form id="login-form" class="card fields" novalidate>
       <label class="field"><span>E-mail</span>
         <input name="email" type="email" autocomplete="username" required inputmode="email">
       </label>
       <label class="field"><span>Hasło</span>
         <input name="password" type="password" autocomplete="current-password" required>
       </label>
-      <button class="btn btn--block" type="submit">Zaloguj
-        <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 12h37M27 2l10 10-10 10"/></svg>
-      </button>
+      <button class="btn btn--block" type="submit"><span>Zaloguj</span><i aria-hidden="true"><svg viewBox="0 0 44 24"><path d="M2 12h38M30 3l10 9-10 9"/></svg></i></button>
       <p class="msg" id="login-msg" role="status"></p>
       <button class="link login__forgot" id="forgot" type="button">Nie pamiętasz hasła?</button>
     </form>
@@ -40,10 +47,12 @@
   <!-- App -->
   <div id="app-view" hidden>
     <header class="top">
-      <img class="top__w" src="img/w.webp" alt="" width="34" height="37">
-      <p class="top__title">Terminy</p>
-      <button class="link" id="logout" type="button">Wyloguj</button>
+      <img class="top__w" src="img/w.webp" alt="" width="42" height="46">
+      <button class="outline" id="logout" type="button">Wyloguj</button>
     </header>
+
+    <h1 class="title"><span>Cześć,</span> <span>Wojtek</span></h1>
+    <p class="lead" id="lead"></p>
 
     <nav class="tabs" role="tablist">
       <button class="tab is-active" role="tab" data-tab="slots" aria-selected="true">Terminy</button>
@@ -51,11 +60,9 @@
     </nav>
 
     <main class="panel" id="panel-slots">
-      <button class="btn btn--block" id="add-toggle" type="button">Dodaj termin
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
-      </button>
+      <button class="btn" id="add-toggle" type="button"><span>Dodaj termin</span><i aria-hidden="true"><svg class="plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></i></button>
 
-      <form id="slot-form" class="card stack" hidden novalidate>
+      <form id="slot-form" class="card fields" hidden novalidate>
         <h2 class="card__title">Nowy termin</h2>
         <div class="row">
           <label class="field"><span>Dzień</span><input name="date" type="date" required></label>
@@ -67,9 +74,9 @@
         </label>
         <label class="field"><span>Godzina <small>(opcjonalnie)</small></span><input name="time" type="time"></label>
         <label class="field"><span>Notatka <small>(opcjonalnie)</small></span><input name="note" maxlength="200" placeholder="np. park, freestyle"></label>
-        <div class="row">
-          <button class="btn btn--ghost" type="button" id="add-cancel">Anuluj</button>
-          <button class="btn" type="submit">Zapisz</button>
+        <div class="row row--end">
+          <button class="link" type="button" id="add-cancel">Anuluj</button>
+          <button class="btn" type="submit"><span>Zapisz</span><i aria-hidden="true"><svg viewBox="0 0 44 24"><path d="M2 12h38M30 3l10 9-10 9"/></svg></i></button>
         </div>
         <p class="msg" id="slot-msg" role="status"></p>
       </form>

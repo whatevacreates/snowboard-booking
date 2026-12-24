@@ -1,7 +1,7 @@
 // Minimal service worker: makes the app installable and opens the shell offline.
 // Data always comes live from Firebase.
-const CACHE = 'terminy-v2';
-const SHELL = ['./', 'index.html', 'css/admin.css', 'js/app.js', 'js/config.js', 'img/w.webp', 'fonts/SCHABO-Condensed.otf', 'fonts/HKGroteskWide-Medium.otf', 'icons/icon-192.png'];
+const CACHE = 'terminy-v3';
+const SHELL = ['./', 'index.html', 'css/admin.css', 'js/app.js', 'js/config.js', 'img/w.webp', 'img/wojtek.webp', 'img/valley.webp', 'img/valley-s.webp', 'fonts/SCHABO-Condensed.otf', 'fonts/HKGroteskWide-Medium.otf', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
