@@ -1,5 +1,6 @@
 # Builds the hero (Vite + React) and publishes it to GitHub Pages on every push to main.
-# The booking page is published alongside it at /rezerwacja/, Wojtek's admin app at /admin/ and Gniazdo LAB at /lab/.
+# The booking page is published alongside it at /rezerwacja/ and Wojtek's admin app at /admin/.
+# lab/ (an older copy of Gniazdo LAB) stays in the repo but is not published: the real one is gniazdolab.com.
 # One-time setup on GitHub: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -38,7 +39,6 @@ jobs:
           cp -r hero-prototype/dist/. _site/
           cp -r index.html css js assets _site/rezerwacja/
           cp -r admin _site/admin
-          cp -r lab _site/lab
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -599,13 +599,9 @@ html, body { margin: 0; background: var(--snow); color: var(--ink); }
   line-height: var(--lh-text);
 }
 
-/* the panel fills the screen's height: its content in the middle, the link to Gniazdo LAB on
-   its own at the very bottom */
+/* the panel fills the screen's height: its content in the middle */
 .bk { align-self: stretch; display: grid; grid-template-rows: 1fr auto 1fr; grid-template-columns: minmax(0, 1fr); }
 .bk > .cal, .bk > .bk__card { grid-row: 2; }
-.bk__lab { grid-row: 3; align-self: end; justify-self: center; position: relative; z-index: 1; margin: 64px 0 0; text-align: center; } /* well clear of the line above it, also under a long list */
-.bk__lab a { color: inherit; font-weight: var(--w-strong); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; white-space: nowrap; }
-@media (max-width: 699px) { .bk__lab span { display: none; } } /* between the snow button and Wojtek there is room for the name only */
 .bk button { font: inherit; color: inherit; cursor: pointer; }
 .bk button:focus-visible, .bk input:focus-visible, .bk textarea:focus-visible { outline: 2px solid var(--title); outline-offset: 3px; }
 

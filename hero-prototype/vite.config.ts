@@ -3,9 +3,8 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
-/* Dev server only: the live site publishes Gniazdo LAB next to this page at /lab/ (see
-   .github/workflows/deploy.yml). Here the same address serves the files from ../lab, so the
-   link on the booking screen opens the real lab page and not this page again. */
+/* Dev server only: /lab/ shows the archived copy of Gniazdo LAB from ../lab. It is kept in the
+   repo but not published; the real LAB is gniazdolab.com. */
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json',

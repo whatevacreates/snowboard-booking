@@ -224,12 +224,6 @@ export default function Booking({ ready, photo }: { ready: boolean; photo: strin
     <div className={`bk${open ? ' bk--day' : ''}`} onClick={(e) => { if (open && !(e.target as Element).closest('.bk__card')) close(); }}>
       {/* Wojtek with his board, standing in the bottom right corner of the screen, behind the panel */}
       <img className="bk__wojtek" src={ready ? photo : undefined} width={1375} height={1659} alt={t('Wojtek z deską', 'Wojtek with his board')} decoding="async" />
-      {/* the way over to Gniazdo LAB (published next to this page at /lab/): on its own, at the very bottom of the screen */}
-      {!open && (
-        <p className="bk__lab">
-          <span>{t('Wybierasz sprzęt?', 'Choosing gear?')} </span><a href={`./lab/?lang=${EN ? 'en' : 'pl'}`}>Gniazdo LAB</a>
-        </p>
-      )}
       {!open && (
         <div className="cal">
           <h2 className="cal__title">{EN ? <><span>Wojtek’s</span> <span>dates</span></> : <><span>Terminy</span> <span>Wojtka</span></>}</h2>
