@@ -180,7 +180,7 @@ export default function Booking({ ready, photo }: { ready: boolean; photo: strin
       slotId: slot ? slot.id : null,
       slotLabel: slot ? slotLabelPl(slot) : '',
       // in Polish for Wojtek; "· EN" tells him to answer in English
-      lesson: `${opt.name} (${opt.people}) · ${priceText(opt)}${EN ? ' · EN' : ''}`,
+      lesson: `${opt.name === opt.people ? opt.name : `${opt.name} (${opt.people})`} · ${priceText(opt)}${EN ? ' · EN' : ''}`,
       name: form.name.trim().slice(0, 100),
       phone: form.phone.trim().slice(0, 40),
       email: form.email.trim().slice(0, 120),
@@ -194,7 +194,7 @@ export default function Booking({ ready, photo }: { ready: boolean; photo: strin
       await sendRequest(request); // (it adds the time)
       // the message is saved; now the e-mails: one to Wojtek, a copy to the sender (EmailJS)
       setMailed(await mailBoth({
-        to_email: B.wojtekEmail,     // template 1 goes here (Wojtek; a test address for now)
+        to_email: B.wojtekEmail,     // template 1 goes here (Wojtek)
         wojtek_email: B.wojtekEmail, // template 2's Reply To: the sender's answer reaches Wojtek
         name: request.name,
         email: request.email,

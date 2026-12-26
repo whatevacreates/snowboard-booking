@@ -14,9 +14,9 @@ export const BOOKING = {
   // Empty -> messages only land in the admin app (/admin/).
   // Filled -> each message is e-mailed to Wojtek AND a copy goes to the person who wrote it.
   // Setup and the two template texts: hero-prototype/EMAILS.md
-  // Where the booking e-mails go (template 1's "To Email" is {{to_email}}).
-  // TEST: Eva's address until Wojtek's is set up – then put his e-mail here.
-  wojtekEmail: 'whatevacreates@gmail.com',
+  // Wojtek's address: new messages go here (template 1's "To Email"), and so do
+  // the clients' replies to their copy (template 2's "Reply To").
+  wojtekEmail: 'wojtekpawlusiak@gmail.com',
 
   emailjs: {
     publicKey: 'Y3Qqml7x2tlqWocWw',       // Account > General > Public Key
